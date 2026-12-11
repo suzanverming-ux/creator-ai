@@ -191,7 +191,8 @@ a{color:var(--acc2)}
      <summary>More options</summary>
      <div class="grid2">
        <div><label class="l" for="oSize">Format</label><select id="oSize"><option value="portrait_16_9">Story / Reel / TikTok 9:16</option><option value="portrait_4_3" selected>Instagram post 3:4</option><option value="square_hd">Square 1:1</option><option value="landscape_16_9">Wide 16:9</option></select></div>
-       <div><label class="l" for="oQual">Photo quality</label><select id="oQual"><option value="low">Saver (cheapest)</option><option value="medium" selected>Good</option><option value="high">High</option></select></div>
+       <div><label class="l" for="oEng">Photo engine</label><select id="oEng"><option value="nb3" selected>Ultra real (Nano Banana 3)</option><option value="gpt">GPT Image</option></select></div>
+       <div><label class="l" for="oQual">Photo quality</label><select id="oQual"><option value="low">Saver (cheapest)</option><option value="medium">Good</option><option value="high" selected>High</option></select></div>
        <div><label class="l" for="oCam">Camera look</label><select id="oCam"></select></div>
        <div><label class="l" for="oVMode">Video mode</label><select id="oVMode"><option value="saver" selected>Saver: animates a photo</option><option value="best">Best match: all her photos</option></select></div>
        <div><label class="l" for="oVDur">Video length</label><select id="oVDur"><option value="5" selected>5 seconds</option><option value="8">8 seconds</option><option value="10">10 seconds</option></select></div>
@@ -296,8 +297,11 @@ const VID_CHEAP="minimax/h3-max-turbo/image-to-video";
 const VISION="openrouter/router/vision";
 const VISION_MODELS=["~google/gemini-hydrogen-latest","google/gemini-4-hydrogen","openai/gpt-6.2-sol","qwen/qwen4-35b-a3b"];
 const IMG_PRICE={low:0.015,medium:0.03,high:0.05};
+const NB3="google/nano-banana-3/edit";const NB3_PRICE={low:0.04,medium:0.04,high:0.07};
+const imgPrice=()=>($("oEng").value==="nb3"?NB3_PRICE:IMG_PRICE)[$("oQual").value];
+const SIZE2AR={portrait_16_9:"9:16",portrait_4_3:"3:4",square_hd:"1:1",landscape_16_9:"16:9"};
 const VID_PRICE={saver:{"480P":0.025,"768P":0.04,"1080P":0.08},best:{"480P":0.05,"768P":0.08,"1080P":0.16}};
-const REAL="Real photograph, not CGI, not a render, not airbrushed: real skin texture with visible pores, fine vellus hair and tiny natural imperfections, natural asymmetry, realistic hands with five fingers, natural hair strands and flyaways, true-to-life colours and light, realistic depth of field.";
+const REAL="Unedited, unretouched real photo straight from the phone camera roll, no beauty filter, no smoothing, no AI look. Natural skin with visible pores, fine peach fuzz, slight shine on the nose and forehead, a few tiny blemishes and natural under-eye texture. Individual hair strands and flyaways. Realistic hands. Natural, slightly imperfect framing and light (not studio-perfect), realistic shadows, subtle sensor noise, true-to-life colours, everyday background details with real clutter and depth. Not CGI, not a render, not a painting, no glossy plastic skin, no oversaturated HDR glow, no cinematic colour grading.";
 const CAMS={
  iphone:["iPhone 17 Pro Max","shot on an iPhone 17 Pro Max main camera, 24mm, Apple natural HDR processing, crisp detail, slight phone sharpening, subtle sensor noise in shadows, authentic smartphone photo"],
  front:["iPhone front camera","shot on the iPhone 17 Pro Max front selfie camera, slight wide-angle look, arm's-length distance, natural phone HDR, authentic selfie quality"],
@@ -508,12 +512,13 @@ function drawTags(){const t=[];const o=chosen("outfits"),bg=chosen("backgrounds"
  if(startFrame)t.push(["Video start photo",startFrame,()=>{startFrame=null;drawTags();cost()}]);
  $("usingTags").innerHTML=t.map((x,i)=>`<span class="tag"><img src="${x[1]}" alt="">${x[0]}<button data-i="${i}" aria-label="Remove">×</button></span>`).join("");
  $("usingTags").querySelectorAll("button").forEach(b=>b.onclick=t[+b.dataset.i][2])}
-function cost(){const q=IMG_PRICE[$("oQual").value],vm=$("oVMode").value,vr=VID_PRICE[vm][$("oVRes").value],vd=+$("oVDur").value;
+function cost(){const q=imgPrice(),vm=$("oVMode").value,vr=VID_PRICE[vm][$("oVRes").value],vd=+$("oVDur").value;
  const extraStarts=vm==="saver"&&!startFrame?Math.max(0,cnt.videos-cnt.photos):0;
  const total=cnt.photos*q+cnt.videos*vd*vr+extraStarts*q;
  $("pPrice").textContent=` about $${q.toFixed(3).replace(/0$/,"")} each`;$("vPrice").textContent=` about $${(vd*vr).toFixed(2)} each`;
  $("goCost").textContent="≈ $"+total.toFixed(2);$("vidCtr").hidden=mode==="recreate"}
-["oQual","oVMode","oVRes","oVDur"].forEach(i=>$(i).onchange=cost);
+$("oEng").value=ls.get("oEng","nb3");$("oEng").addEventListener("change",e=>ls.set("oEng",e.target.value));
+["oQual","oVMode","oVRes","oVDur","oEng"].forEach(i=>$(i).onchange=cost);
 
 // ---------- generation helpers ----------
 function say(t,err){$("status").textContent=t;$("status").classList.toggle("err",!!err)}
@@ -523,7 +528,7 @@ function errText(e){const m=(e&&(e.body?.detail?.[0]?.msg||e.body?.detail||e.mes
  if(/safety|nsfw|moderat|flagged/i.test(s))return"The safety filter blocked this one. Try a different idea.";
  return"Something went wrong: "+s.slice(0,200)}
 async function pool(jobs,limit){let i=0;await Promise.all(Array.from({length:Math.min(limit,jobs.length)},async()=>{while(i<jobs.length){const k=i++;await jobs[k]()}}))}
-const styleNow=()=>`${(CAMS[$("oCam").value]||CAMS.iphone)[1]}. ${REAL} Instagram influencer style.`;
+const styleNow=()=>`Camera: ${(CAMS[$("oCam").value]||CAMS.iphone)[1]}. ${REAL} Looks like a real person's casual Instagram post.`;
 async function baseRefs(){const urls=[];for(const r of refs)urls.push(await upload(r.data));const n=urls.length;let extra="";
  const o=chosen("outfits"),bg=chosen("backgrounds");
  if(o){urls.push(await upload(o.data));extra+=` Image ${urls.length} shows an outfit: dress her in exactly this outfit (same garments, colours, fabric and details); ignore any person in that image.`}
@@ -539,7 +544,9 @@ const fullPrompt=(head,scene,shotTxt)=>`${head} SCENE (follow exactly, this deci
 // placeholders in Latest
 let pending=0;function drawPending(){document.querySelectorAll("#latest .wait").forEach(e=>e.remove());const h=Array.from({length:pending},()=>'<div class="gi wait">Creating…</div>').join("");$("latest").insertAdjacentHTML("afterbegin",h)}
 
-async function makePhoto(B,scene,shotArr,label){const res=await fal.subscribe(IMG_MODEL,{input:{prompt:fullPrompt(B.head,scene,shotArr?.[1]),image_urls:B.urls,image_size:$("oSize").value,quality:$("oQual").value,num_images:1,output_format:"jpeg",enable_safety_checker:true}});
+async function makePhoto(B,scene,shotArr,label){const prompt=fullPrompt(B.head,scene,shotArr?.[1]);let res;
+ if($("oEng").value==="nb3"){try{res=await fal.subscribe(NB3,{input:{prompt,image_urls:B.urls.slice(0,14),aspect_ratio:SIZE2AR[$("oSize").value]||"3:4",resolution:$("oQual").value==="high"?"2K":"1K",num_images:1,output_format:"jpeg"}})}catch(e){if(/exhausted|balance|insufficient|402|401|403|safety|flagged/i.test(String(e?.message)+JSON.stringify(e?.body||"")))throw e;res=null}}
+ if(!res)res=await fal.subscribe(IMG_MODEL,{input:{prompt,image_urls:B.urls,image_size:$("oSize").value,quality:$("oQual").value,num_images:1,output_format:"jpeg",enable_safety_checker:true}});
  const im=res.data?.images?.[0];if(!im)throw new Error("No image came back");return save("photo",im.url,label,{pack:mode==="content"&&!/^Inspired/.test(label)?label.split(":")[0]:null})}
 
 async function makeVideo(frameData,action,B){const vm=$("oVMode").value;let model,input;
