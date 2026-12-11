@@ -51,8 +51,8 @@ main{padding:8px max(4vw,16px) 24px;max-width:1320px;margin:0 auto}
 }
 /* segmented & chips */
 .seg{display:flex;background:var(--s1);border-radius:16px;padding:4px;gap:4px;margin:6px 0 16px}
-.seg button{flex:1;background:none;border-radius:12px;color:var(--mute)}
-.seg button[aria-pressed=true]{background:var(--s3);color:var(--ink)}
+.seg button{flex:1;background:none;border-radius:12px;color:var(--ink);border:1px solid var(--s3)}
+.seg button[aria-pressed=true]{background:#e5372b;color:#fff;border-color:#e5372b}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{min-height:38px;border-radius:999px;padding:0 14px;font-size:14px;background:var(--s2)}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--bg)}
@@ -139,7 +139,7 @@ a{color:var(--acc2)}
 </head>
 <body>
 <header class="top">
-  <div class="logo">Creator <b>AI</b> <span style="font:600 11px Manrope;color:var(--mute)">v15</span></div>
+  <div class="logo">Creator <b>AI</b> <span style="font:800 12px Manrope;color:#fff;background:#e5372b;border-radius:999px;padding:2px 7px;vertical-align:middle">v16</span></div>
   <div class="row" style="gap:8px;flex-wrap:nowrap"><button class="pill" id="syncBtn" title="Sync">☁ Sync</button><button class="pill key" id="keyBtn">fal.ai key</button></div>
 </header>
 
@@ -709,7 +709,7 @@ $("lbVid").onclick=async()=>{startFrame=await dataOf(lbList[lbI]);closeLb();setM
 $("lbDel").onclick=async()=>{const b=$("lbDel");if(b.textContent==="Delete"){b.textContent="Tap again to delete";setTimeout(()=>{b.textContent="Delete"},3000);return}
  const it=lbList[lbI];await delRec("gallery",it);lbList.splice(lbI,1);if(lbI>=lbList.length)lbI=lbList.length-1;await drawGal();lbList.length?drawLb():closeLb()};
 
-const APPV="v15";
+const APPV="v16";
 if(location.protocol.startsWith("http")){const chk=async()=>{try{const t=await (await fetch(location.pathname+"?t="+Date.now(),{cache:"no-store"})).text();const m=t.match(/const APPV="(v\d+)"/);if(m&&m[1]!==APPV&&!document.getElementById("upd")){document.body.insertAdjacentHTML("beforeend",`<button id="upd" style="position:fixed;z-index:60;left:50%;transform:translateX(-50%);top:calc(64px + env(safe-area-inset-top));background:var(--acc);color:#1a0d0a;border-radius:999px;font-weight:800;box-shadow:0 6px 20px #000a">New version ready: tap to update</button>`);$("upd").onclick=()=>location.reload()}}catch{}};chk();setInterval(chk,300000);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")chk()})}
 keyUI();drawPacks();cost();locLine();loadRefs().then(drawChars);drawGal();drawLib("outfits");drawLib("backgrounds");drawLib("products");$("prodHow").value=ls.get("prodHow","wearing exactly this product");if(!$("prodHow").value)$("prodHow").selectedIndex=0;$("prodHow").onchange=e=>ls.set("prodHow",e.target.value);$("qHow").value=$("prodHow").value;if(GH&&GHREPO){setSync("☁ Synced");scheduleSync(500)}
 }
