@@ -146,7 +146,7 @@ a{color:var(--acc2)}
 </head>
 <body>
 <header class="top">
-  <div class="logo">Creator <b>AI</b> <span style="font:800 12px Manrope;color:#fff;background:#e5372b;border-radius:999px;padding:2px 7px;vertical-align:middle">v18</span></div>
+  <div class="logo">Creator <b>AI</b> <span style="font:800 12px Manrope;color:#fff;background:#e5372b;border-radius:999px;padding:2px 7px;vertical-align:middle">v19</span></div>
   <div class="row" style="gap:8px;flex-wrap:nowrap"><button class="pill" id="syncBtn" title="Sync">☁ Sync</button><button class="pill key" id="keyBtn">fal.ai key</button></div>
 </header>
 
@@ -301,7 +301,7 @@ a{color:var(--acc2)}
   <div class="bar"><span class="small" id="lbN"></span><button id="lbClose" class="pill">Close</button></div>
   <div class="stage" id="lbStage"></div>
   <div><p class="cap" id="lbCap"></p>
-  <div class="acts"><button class="main" id="lbDl">Download</button><button id="lbLike">More like this</button><button id="lbVid">Make video</button><button id="lbTalk">Make her talk</button><button id="lbUp">Upscale 4K</button><button id="lbDel">Delete</button></div></div>
+  <div class="acts"><button class="main" id="lbDl">Download</button><button id="lbLike">More like this</button><button id="lbVid">Make video</button><button id="lbTalk">Make her talk</button><button id="lbCapB">Viral caption</button><button id="lbUp">Upscale 4K</button><button id="lbDel">Delete</button></div></div>
 </div>
 
 <dialog id="talkDlg">
@@ -317,6 +317,15 @@ a{color:var(--acc2)}
   <input id="tMood" placeholder="e.g. excited and smiling, like telling a friend a secret">
   <p class="small" id="tCost"></p><p class="small" id="tStat"></p>
   <div class="row" style="margin-top:12px"><button id="tGo" class="pill key">Make video</button><button id="tClose" class="pill">Close</button></div>
+</dialog>
+
+<dialog id="capDlg">
+  <h2>Viral caption</h2>
+  <p class="small">Hook text, caption, hashtags and the best time to post, written for this exact photo or video.</p>
+  <div class="row"><select id="cLang" style="flex:1"><option value="Greek">Greek</option><option value="English">English</option></select><button id="cGo" class="pill key">Write it</button></div>
+  <div id="cOut" style="white-space:pre-wrap;margin-top:12px;font-size:15px;line-height:1.45"></div>
+  <p class="small" id="cStat"></p>
+  <div class="row" style="margin-top:12px"><button id="cCopy" class="pill">Copy all</button><button id="cClose" class="pill">Close</button></div>
 </dialog>
 
 <dialog id="charDlg">
@@ -399,7 +408,8 @@ const STYLES={
  cozy:["Cozy","cozy knitwear and soft comfortable layers"]};
 const PACKS={
  Lifestyle:{g:"#8a6a55,#2b211c",places:["her bright apartment living room","a sunny city sidewalk","an elevator with mirror walls","a florist shop","a balcony with plants","a stylish hotel corridor"],outfits:["a beige trench coat and jeans","a white tee and black blazer","a cozy knit and wide trousers","a puffer jacket and sunglasses"],acts:["holding an iced coffee","checking her phone","laughing with headphones around her neck","carrying flowers","walking with a tote bag"],light:["morning sunlight","soft daylight","golden hour"],vid:["she walks toward the camera smiling and tucks her hair behind her ear","she turns, looks at the camera and laughs"]},
- Viral:{g:"#3b5fd8,#141a33",places:["a packed sports stadium","a concert crowd at night","a viral rooftop spot in the city","a trendy café with a long line","a festival field"],outfits:["a baseball jersey and a cap","a denim jacket over a white top","a fan scarf and team jersey","a mini skirt and oversized hoodie"],acts:["cheering with a drink in hand","doing a playful face at the camera","dancing with friends","pointing at something off camera and laughing"],light:["stadium floodlights","concert lights","bright daylight"],vid:["she cheers and jumps with excitement, then laughs at the camera","she does a trending little dance and points at the camera"]},
+ Viral:{g:"#e5372b,#2a0d0a",places:["a famous viewpoint at golden hour with the city behind her","a colourful street mural wall","a trendy pastel café","the front of a concert crowd with stage lights behind her","a rooftop at sunset","a seaside pier in strong golden light","a busy pedestrian street with blurred people passing","a luxury hotel lobby with a statement chandelier"],outfits:["a monochrome matching set in one bold colour (cherry red, cobalt blue or butter yellow)","an oversized blazer with a mini skirt and loafers","a fitted white tee, baggy jeans and a small shoulder bag","a satin slip dress with a chunky knit cardigan","a cropped leather jacket and wide-leg trousers","a sporty-chic matching tracksuit and clean white sneakers"],acts:["looking straight into the lens with a confident half smile","walking towards the camera and glancing back over her shoulder","fixing her hair with one hand while looking into the lens","laughing candidly as if someone just said something funny","doing a playful outfit-check pose with one hand on her hip","holding a coffee close to the lens and smiling","sitting on steps with her chin on her hand, eye contact with the camera","spinning so her hair and outfit move"],light:["warm golden hour sunlight with a soft glow on her face","bright natural daylight with vivid true colours","blue hour with city lights glowing behind her","direct phone flash at night, Instagram party look"],vid:["in the very first second she looks straight into the lens with a quick surprised smile, then turns playfully and walks towards the camera; the last frame matches the first so it loops","she does a quick outfit-check spin, catches the camera with a confident look and smiles","she laughs, covers her mouth, then looks back into the lens and winks","she walks towards the camera, pushes her hair back and smiles right at the lens"],
+  boost:"SCROLL-STOPPING: her face is sharp and clearly visible with direct eye contact, she fills most of the frame, clean background with depth, one bold colour accent that pops, vivid but natural colours, a real emotional expression. It must look like a trending Instagram or TikTok post that makes people stop scrolling, still a real unedited phone photo"},
  Active:{g:"#4e8a6a,#142219",places:["a modern bright gym with mirrors","a pilates studio","an outdoor running track by the sea","a yoga studio with wooden floors","a tennis court"],outfits:["a matching sage green sports bra and leggings set","black seamless leggings and a cropped white tank top","a grey hoodie over bike shorts","a baby blue workout set","a white tennis skirt and polo"],acts:["tying her hair into a ponytail","taking a sip from her water bottle","resting on a bench after a set","stretching","holding light dumbbells","laughing after the workout"],light:["bright gym lighting","morning sunlight","soft evening light"],vid:["she finishes a set, wipes her forehead and smiles at the camera","she ties her hair up and gives the camera a confident look"]},
  Luxury:{g:"#c9a46a,#2a2116",places:["next to a white luxury car on a city street at night","a five-star hotel suite","a private jet cabin","a yacht deck","a designer boutique","a Dubai skyline rooftop"],outfits:["a champagne sequin jumpsuit","an elegant black satin dress","a cream tailored suit","a white linen set with gold jewellery"],acts:["leaning on the car","holding a glass of champagne","walking down the stairs","looking at the skyline","holding a designer bag"],light:["city lights at night","golden hour","warm interior light"],vid:["she leans on the car, then turns and walks toward the camera confidently","she raises a glass toward the camera and smiles"]},
  Travel:{g:"#4fa3c6,#11262f",places:["a mountain viewpoint with dramatic cliffs","a Santorini balcony with white houses and blue domes","a cobblestone street in Rome","an airport gate","a train window seat","a tropical beach"],outfits:["a white tee and black crossbody bag","a sundress and straw hat","a comfy travel set with sneakers","a linen two-piece"],acts:["raising one arm happily at the view","pulling her suitcase","eating gelato","taking a photo of the view","looking out of the window"],light:["bright daylight","golden hour","early morning light"],vid:["she spins around with her arms open at the view and laughs","she walks along the street and looks back at the camera"]},
@@ -655,7 +665,7 @@ async function baseRefs(){const urls=[];for(const r of refs)urls.push(await uplo
  return{urls,n,o,bg,extra,head:`Images 1 to ${n} all show the same person, ${who()}. Create a new photo of exactly this person: keep her face, facial features, skin, body, hair colour and hairstyle identical to those images. ${$("cDesc").value.trim()}${extra}`}}
 const locFor=p=>{const l=(C().loc||"").trim();return l&&p!=="Travel"?l:""};
 function ideaFor(p,hasOutfit,hasBg){const P=PACKS[p];const st=STYLES[style][1];const L=locFor(p);const place=pick(P.places)+(L?` in ${L}`:"");
- const parts=[pick(P.acts)+(hasBg?"":/^(next to|in|on|at|by|under|inside)\b/i.test(place)?`, ${place}`:`, at ${place}`)];if(!hasOutfit){if(style!=="auto"&&STYLE_OUTFITS[style])parts.push(`wearing ${pick(STYLE_OUTFITS[style])} (one coherent ${STYLES[style][0].toLowerCase()} outfit from head to toe, nothing else mixed in)`);else parts.push(`wearing ${pick(P.outfits)}`)}parts.push(pick(P.light));
+ const parts=[pick(P.acts)+(hasBg?"":/^(next to|in|on|at|by|under|inside)\b/i.test(place)?`, ${place}`:`, at ${place}`)];if(!hasOutfit){if(style!=="auto"&&STYLE_OUTFITS[style])parts.push(`wearing ${pick(STYLE_OUTFITS[style])} (one coherent ${STYLES[style][0].toLowerCase()} outfit from head to toe, nothing else mixed in)`);else parts.push(`wearing ${pick(P.outfits)}`)}parts.push(pick(P.light));if(P.boost)parts.push(P.boost);
  return parts.join(", ")}
 function shotFor(){const k=shot==="auto"?pick(Object.keys(SHOTS).filter(x=>x!=="auto")):shot;return SHOTS[k]}
 const fullPrompt=(head,scene,shotTxt)=>`${head} SCENE (follow exactly, this decides the location): ${scene}. Do not change the location to anywhere else.${shotTxt?" Photo type: "+shotTxt+".":""} ${styleNow()} Single photo, one person, no text, no watermark, no collage.`;
@@ -718,7 +728,7 @@ $("goBtn").onclick=async()=>{
   }
   pending=total;drawPending();tick();
   await pool(jobs,2);
-  if(nV&&mode!=="revideo"){const vm=$("oVMode").value;const action=()=>$("vCustom").value.trim()||(vm==="best"&&!startFrame?(custom?`${custom}; she moves naturally and looks at the camera`:pick(PACKS[P0].vid)):SUBTLE);
+  if(nV&&mode!=="revideo"){const vm=$("oVMode").value;const action=()=>$("vCustom").value.trim()||(vm==="best"&&!startFrame?(custom?`${custom}; she moves naturally and looks at the camera`:pick(PACKS[P0].vid)):P0==="Viral"&&!custom?pick(PACKS.Viral.vid):SUBTLE);
    const photoFrames=made.filter(m=>m&&m.type==="photo");
    await pool(Array.from({length:nV},(_,i)=>async()=>{try{let frame=startFrame;
      if(!frame&&vm!=="best"){const src=photoFrames[i]||await makePhoto(B,custom||ideaFor(P0,!!B.o,!!B.bg),SHOTS.friend,`${P0}: video start photo`);frame=await toData(src.blob||await (await fetch(src.url)).blob())}
@@ -734,7 +744,7 @@ async function goWeek(nP,nV){const btn=$("goBtn");btn.disabled=true;let done=0,f
   await pool(week.map((P,i)=>async()=>{const day=`📅 ${wk} · Day ${i+1} (${DAYN(new Date(t0.getTime()+(i+1)*864e5))}) · ${P}`;const photos=[];
    for(let k=0;k<nP;k++){const sc=ideaFor(P,!!B.o,!!B.bg);const sh=shotFor();try{photos.push(await makePhoto(B,sc,sh,`${day}: ${sc} (${sh[0]})`));done++}catch(e){fail++;lastErr=e}pending--;drawPending();tick()}
    for(let k=0;k<nV;k++){try{let frame=null;if(vm!=="best"){const src=photos[k%Math.max(1,photos.length)]||await makePhoto(B,ideaFor(P,!!B.o,!!B.bg),SHOTS.friend,`${day}: video start photo`);frame=await toData(src.blob||await (await fetch(src.url)).blob())}
-     const act=$("vCustom").value.trim()||(vm==="best"?pick(PACKS[P].vid):SUBTLE);await makeVideo(frame,act,B,`${day}: video, ${act}`);done++}catch(e){fail++;lastErr=e}pending--;drawPending();tick()}}),2);
+     const act=$("vCustom").value.trim()||(vm==="best"||P==="Viral"?pick(PACKS[P].vid):SUBTLE);await makeVideo(frame,act,B,`${day}: video, ${act}`);done++}catch(e){fail++;lastErr=e}pending--;drawPending();tick()}}),2);
   pending=0;drawPending();
   if(!done)say(lastErr?errText(lastErr):"Nothing came back. Try again.",true);else say(`Your week is ready: ${done} new${fail?`, ${fail} failed (${errText(lastErr)})`:""}. See Gallery > Week plan.`,false);
  }catch(e){pending=0;drawPending();say(errText(e),true)}finally{btn.disabled=false}}
@@ -797,10 +807,28 @@ $("lbUp").onclick=async()=>{const it=lbList[lbI],b=$("lbUp");if(!KEY){say("Add y
   const r=await fal.subscribe(UPSCALE,{input:{image_url:await upload(await dataOf(it)),model:"High Fidelity V2",upscale_factor:f,output_format:"jpeg",face_enhancement:true,face_enhancement_creativity:0,face_enhancement_strength:0.4,enable_safety_checker:true}});
   const u=r.data?.image?.url;if(!u)throw new Error("No image came back");const rec=await save("photo",u,"4K: "+(it.prompt||"").replace(/^4K: /,""));b.textContent="✓ 4K saved";openLb(items,items.findIndex(x=>x.id===rec.id))}
  catch(e){b.disabled=false;b.textContent="Upscale 4K";$("lbCap").textContent=errText(e)}};
+let capIt=null;
+$("lbCapB").onclick=()=>{capIt=lbList[lbI];$("cLang").value=ls.get("cLang","Greek");$("cOut").textContent="";$("cStat").textContent="About $0.01 each time.";$("capDlg").showModal()};
+$("cClose").onclick=()=>$("capDlg").close();$("cCopy").onclick=()=>{navigator.clipboard?.writeText($("cOut").textContent);$("cStat").textContent="Copied."};
+$("cGo").onclick=async()=>{if(!KEY){$("cStat").textContent="Add your fal.ai key first.";return}const b=$("cGo");b.disabled=true;ls.set("cLang",$("cLang").value);$("cStat").textContent="Writing…";
+ try{const it=capIt;let img;if(it.type==="video"){const bl=it.blob||await (await fetch(it.url)).blob();img=await firstFrame(bl)}else img=await dataOf(it);if(!img)throw new Error("Could not read this file");const url=await upload(img);
+  const L=$("cLang").value,loc=(C().loc||"").trim();
+  const ask=m=>fal.subscribe(VISION,{input:{model:m,image_urls:[url],enable_safety_checker:true,temperature:0.8,max_tokens:700,
+   system_prompt:"You are a top social media strategist for Instagram and TikTok creators. You write short, natural, high-engagement copy. Never sexual, never clickbait lies.",
+   prompt:`This is a ${it.type==="video"?"frame from a short video":"photo"} for the Instagram/TikTok account of ${who()}, an AI influencer${loc?" based in "+loc:""}. Context: ${(it.prompt||"").slice(0,300)}. Write in ${L}, using exactly these labelled lines and nothing else:
+HOOK: on-screen text for the first second, max 7 words, creates curiosity or relatability
+CAPTION: 1-2 short lines in a natural personal voice with 1-2 emojis, ending with a simple question that makes people comment
+HASHTAGS: 10 hashtags mixing 3 big, 4 medium and 3 niche or local ones, always including #aiinfluencer
+SOUND: what kind of trending sound fits (mood and tempo, no song names needed)
+POST AT: the best day and time to post for a ${loc||"Greek"} audience
+TIP: one short tip to get more views (e.g. reply to comments in the first hour)`}});
+  let res,lastE;for(const m of VISION_MODELS){try{res=await ask(m);if((res.data?.output||"").trim())break}catch(e){lastE=e;if(/exhausted|balance|insufficient|402|401|403|unauthori/i.test(String(e?.message||"")+JSON.stringify(e?.body||"")))throw e}}
+  if(!res)throw lastE;$("cOut").textContent=res.data.output.trim().replace(/\*\*/g,"");$("cStat").textContent="Tap “Write it” again for another version."}
+ catch(e){$("cStat").textContent=errText(e)}finally{b.disabled=false}};
 $("lbDel").onclick=async()=>{const b=$("lbDel");if(b.textContent==="Delete"){b.textContent="Tap again to delete";setTimeout(()=>{b.textContent="Delete"},3000);return}
  const it=lbList[lbI];await delRec("gallery",it);lbList.splice(lbI,1);if(lbI>=lbList.length)lbI=lbList.length-1;await drawGal();lbList.length?drawLb():closeLb()};
 
-const APPV="v18";
+const APPV="v19";
 if(location.protocol.startsWith("http")){const chk=async()=>{try{const t=await (await fetch(location.pathname+"?t="+Date.now(),{cache:"no-store"})).text();const m=t.match(/const APPV="(v\d+)"/);if(m&&m[1]!==APPV&&!document.getElementById("upd")){document.body.insertAdjacentHTML("beforeend",`<button id="upd" style="position:fixed;z-index:60;left:50%;transform:translateX(-50%);top:calc(64px + env(safe-area-inset-top));background:var(--acc);color:#1a0d0a;border-radius:999px;font-weight:800;box-shadow:0 6px 20px #000a">New version ready: tap to update</button>`);$("upd").onclick=()=>location.reload()}}catch{}};chk();setInterval(chk,300000);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")chk()})}
 keyUI();drawPacks();cost();locLine();loadRefs().then(drawChars);drawGal();drawLib("outfits");drawLib("backgrounds");drawLib("products");$("prodHow").value=ls.get("prodHow","wearing exactly this product");if(!$("prodHow").value)$("prodHow").selectedIndex=0;$("prodHow").onchange=e=>ls.set("prodHow",e.target.value);$("qHow").value=$("prodHow").value;if(GH&&GHREPO){setSync("☁ Synced");scheduleSync(500)}
 }
