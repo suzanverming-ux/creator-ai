@@ -33,6 +33,7 @@ label.l{display:block;font-size:13px;font-weight:600;color:var(--mute);margin:0 
 .logo b{color:var(--acc);font-weight:400}
 .pill{border-radius:999px;min-height:40px;font-size:14px}
 .top .pill{white-space:nowrap;padding:0 12px}.logo{white-space:nowrap}
+@media(max-width:560px){.seg{flex-wrap:wrap}.seg button{flex:1 1 40%;min-height:40px}}
 @media(max-width:430px){.logo{font-size:23px}.top .pill{font-size:13px;min-height:36px}.seg button{font-size:14px;padding:0 8px}}
 .pill.key{background:linear-gradient(90deg,var(--acc),var(--acc2));color:#1a0d0a}
 .nav{position:fixed;z-index:30;left:0;right:0;bottom:0;display:flex;justify-content:space-around;background:var(--s1);border-top:1px solid var(--s3);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
@@ -108,6 +109,12 @@ details.more[open]{padding-bottom:16px}
 .gi{position:relative;aspect-ratio:3/4;border-radius:14px;overflow:hidden;background:var(--s2);cursor:pointer;border:0;padding:0}
 .gi img,.gi video{width:100%;height:100%;object-fit:cover;display:block}
 .gi .badge{position:absolute;top:6px;left:6px;background:#000a;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:700}
+.gi .sel{position:absolute;top:6px;right:6px;background:#e5372b;color:#fff;border-radius:999px;min-width:28px;height:28px;font-weight:800;display:grid;place-items:center;font-size:14px;box-shadow:0 2px 8px #0008}
+.gi.picked{outline:3px solid #e5372b;outline-offset:-3px}
+.gh{grid-column:1/-1;margin:14px 0 2px;font-size:15px}
+.cbar[hidden]{display:none}
+.cbar{position:sticky;bottom:calc(76px + env(safe-area-inset-bottom));z-index:20;display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--s1);border:1px solid var(--s3);border-radius:16px;padding:10px;margin:12px 0}
+.wk{display:grid;gap:6px;margin:6px 0 10px}.wk .d{display:flex;gap:8px;align-items:center}.wk .d b{width:92px;font-size:14px}.wk select{flex:1}
 .gi.wait{background:linear-gradient(100deg,var(--s2) 30%,var(--s3) 50%,var(--s2) 70%);background-size:300% 100%;display:grid;place-items:center;color:var(--mute);font-size:12px;cursor:default}
 @media(prefers-reduced-motion:no-preference){.gi.wait{animation:sh 1.4s linear infinite}@keyframes sh{to{background-position:-150% 0}}}
 .empty{border:2px dashed var(--s3);border-radius:var(--r);padding:30px;text-align:center;color:var(--mute)}
@@ -139,7 +146,7 @@ a{color:var(--acc2)}
 </head>
 <body>
 <header class="top">
-  <div class="logo">Creator <b>AI</b> <span style="font:800 12px Manrope;color:#fff;background:#e5372b;border-radius:999px;padding:2px 7px;vertical-align:middle">v16</span></div>
+  <div class="logo">Creator <b>AI</b> <span style="font:800 12px Manrope;color:#fff;background:#e5372b;border-radius:999px;padding:2px 7px;vertical-align:middle">v18</span></div>
   <div class="row" style="gap:8px;flex-wrap:nowrap"><button class="pill" id="syncBtn" title="Sync">☁ Sync</button><button class="pill key" id="keyBtn">fal.ai key</button></div>
 </header>
 
@@ -159,6 +166,7 @@ a{color:var(--acc2)}
      <button id="mContent" aria-pressed="true">Content</button>
      <button id="mRecreate" aria-pressed="false">Her in a photo</button>
      <button id="mRevideo" aria-pressed="false">Her in a video</button>
+     <button id="mWeek" aria-pressed="false">Week plan</button>
    </div>
 
    <div id="contentBox">
@@ -171,6 +179,13 @@ a{color:var(--acc2)}
      <div class="chips" id="shots"></div>
      <h3>Custom prompt <span class="small">(optional)</span></h3>
      <textarea id="custom" placeholder="Leave empty and every photo gets a fresh idea from the pack. Or write your own, e.g. sitting on a yacht in Mykonos at sunset, white linen dress, laughing"></textarea>
+   </div>
+
+   <div id="weekBox" hidden>
+     <p class="small" style="margin-top:0">One tap makes content for the next 7 days. Every day gets its own pack, and you can change any day. Set photos and videos <b>per day</b> below. Everything is saved in Gallery under “Week plan”.</p>
+     <div class="row" style="justify-content:space-between"><h3 style="margin:0">Your week</h3><button class="pill" id="wkShuffle">Shuffle</button></div>
+     <div class="wk" id="wkDays"></div>
+     <h3>Style</h3><p class="small" style="margin:0">Uses the style and “Who takes the photo” from the Content tab.</p>
    </div>
 
    <div id="recreateBox" hidden>
@@ -235,7 +250,8 @@ a{color:var(--acc2)}
 <!-- ================= GALLERY ================= -->
 <section class="view" id="v-gallery" hidden>
   <div class="row" style="justify-content:space-between;margin:6px 0 14px"><h2>Gallery</h2>
-   <div class="chips" id="gFilter"><button class="chip" data-f="all" aria-pressed="true">All</button><button class="chip" data-f="photo" aria-pressed="false">Photos</button><button class="chip" data-f="video" aria-pressed="false">Videos</button></div></div>
+   <div class="chips" id="gFilter"><button class="chip" data-f="all" aria-pressed="true">All</button><button class="chip" data-f="photo" aria-pressed="false">Photos</button><button class="chip" data-f="video" aria-pressed="false">Videos</button><button class="chip" data-f="week" aria-pressed="false">Week plan</button><button class="chip" id="carBtn" aria-pressed="false">Carousel</button></div></div>
+  <div class="cbar" id="cbar" hidden><span id="cN" class="small" style="flex:1 1 100%">Tap photos or videos in the order you want them in the post.</span><button class="pill key" id="cPrev">Preview</button><button class="pill key" id="cShare">Share / Download</button><button class="pill" id="cClear">Clear</button><button class="pill" id="cDone">Done</button></div>
   <div class="gal" id="gal"></div>
   <p class="small">Saved in this browser on this device. Tap any photo or video to see it big.</p>
 </section>
@@ -285,8 +301,23 @@ a{color:var(--acc2)}
   <div class="bar"><span class="small" id="lbN"></span><button id="lbClose" class="pill">Close</button></div>
   <div class="stage" id="lbStage"></div>
   <div><p class="cap" id="lbCap"></p>
-  <div class="acts"><button class="main" id="lbDl">Download</button><button id="lbLike">More like this</button><button id="lbVid">Make video</button><button id="lbDel">Delete</button></div></div>
+  <div class="acts"><button class="main" id="lbDl">Download</button><button id="lbLike">More like this</button><button id="lbVid">Make video</button><button id="lbTalk">Make her talk</button><button id="lbUp">Upscale 4K</button><button id="lbDel">Delete</button></div></div>
 </div>
+
+<dialog id="talkDlg">
+  <h2>Make her talk</h2>
+  <p class="small">Write what she says. The app makes her voice and a video of this photo talking with matching lips.</p>
+  <label class="l" for="tText">What she says</label>
+  <textarea id="tText" maxlength="900" placeholder="e.g. Καλημέρα! Σήμερα σας δείχνω το αγαπημένο μου καφέ στη Θεσσαλονίκη…"></textarea>
+  <div class="grid2" style="margin-top:10px">
+   <div><label class="l" for="tLang">Language</label><select id="tLang"><option value="el">Greek</option><option value="en">English</option><option value="">Auto</option></select></div>
+   <div><label class="l" for="tVoice">Voice</label><select id="tVoice"><option>Sarah</option><option>Laura</option><option>Charlotte</option><option>Alice</option><option>Matilda</option><option>Jessica</option><option>Lily</option><option>Aria</option></select></div>
+  </div>
+  <label class="l" for="tMood" style="margin-top:10px">Mood <span class="small">(optional)</span></label>
+  <input id="tMood" placeholder="e.g. excited and smiling, like telling a friend a secret">
+  <p class="small" id="tCost"></p><p class="small" id="tStat"></p>
+  <div class="row" style="margin-top:12px"><button id="tGo" class="pill key">Make video</button><button id="tClose" class="pill">Close</button></div>
+</dialog>
 
 <dialog id="charDlg">
   <h2>New character</h2>
@@ -323,6 +354,7 @@ import { fal } from "https://cdn.jsdelivr.net/npm/@fal-ai/client@1.11.0/+esm";
 const $=id=>document.getElementById(id);
 const IMG_MODEL="openai/gpt-image-2.5/sunburst/edit";
 const VID_BEST="minimax/h3-max/reference-to-video";
+const TTS="fal-ai/elevenlabs/tts/multilingual-v2",TALK="heygen/avatar-6/image-to-video",UPSCALE="topaz/upscale/image/precision";
 const VID_MOTION="fal-ai/kling-video/v3/pro/motion-control",MOTION_PRICE=0.168;
 async function firstFrame(file){try{const v=document.createElement("video");v.muted=true;v.playsInline=true;v.preload="auto";v.src=URL.createObjectURL(file);await new Promise((ok,no)=>{v.onloadeddata=ok;v.onerror=no;setTimeout(no,15000)});v.currentTime=Math.min(0.1,(v.duration||1)/10);await new Promise(ok=>{v.onseeked=ok;setTimeout(ok,3000)});const c=document.createElement("canvas");c.width=v.videoWidth;c.height=v.videoHeight;c.getContext("2d").drawImage(v,0,0);return c.toDataURL("image/jpeg",0.92)}catch{return null}}
 const VID_CHEAP="minimax/h3-max-turbo/image-to-video";
@@ -556,15 +588,19 @@ function chipRow(el,obj,get,set){el.innerHTML=Object.entries(obj).map(([k,v])=>`
 chipRow($("styles"),STYLES,()=>style,v=>style=v);
 chipRow($("shots"),SHOTS,()=>shot,v=>shot=v);
 $("oCam").innerHTML=Object.entries(CAMS).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join("");$("oCam").value=ls.get("cCam","iphone");$("oCam").onchange=e=>ls.set("cCam",e.target.value);
-function setMode(m){mode=m;$("mContent").setAttribute("aria-pressed",m==="content");$("mRecreate").setAttribute("aria-pressed",m==="recreate");$("mRevideo").setAttribute("aria-pressed",m==="revideo");
- const rv=m==="revideo";$("contentBox").hidden=m!=="content";$("recreateBox").hidden=m==="content";
+function setMode(m){mode=m;$("mWeek").setAttribute("aria-pressed",m==="week");$("weekBox").hidden=m!=="week";if(m==="week")drawWeek();$("mContent").setAttribute("aria-pressed",m==="content");$("mRecreate").setAttribute("aria-pressed",m==="recreate");$("mRevideo").setAttribute("aria-pressed",m==="revideo");
+ const rv=m==="revideo";$("contentBox").hidden=m!=="content";$("recreateBox").hidden=m==="content"||m==="week";$("ctrP").querySelector("b").textContent=m==="week"?"Photos per day":"Photos";$("vidCtr").querySelector("b").textContent=m==="week"?"Videos per day":"Videos";
  $("recTitle").textContent=rv?"Upload any video for inspiration (2–30 seconds)":"Upload any photo for inspiration";
  $("recHint").textContent=rv?(recVid?"Tap to change the video":"Tap to upload a video (a dance, a trend, a walk you like)"):(recImg?"Tap to change the photo":"Tap to upload a photo (a pose, an outfit or a place you like)");
  $("recImg").hidden=rv||!recImg;$("recVid").hidden=!rv||!recVid;
  $("lbPose").textContent="Pose";$("cpPose").parentElement.style.display=rv?"none":"";$("soundBox").style.display=rv?"":"none";$("lbLight").textContent=rv?"Light and colours":"Light and camera angle";
  $("recAbout").textContent=rv?"Your selected character does the same moves as the person in the video. Her face and body come only from her own photos: first the app makes her start photo, then it moves her exactly like the video.":"The app makes a brand-new photo of your character inspired by it.";
  $("ctrP").hidden=rv;drawBgPick();cost()}
-$("mContent").onclick=()=>setMode("content");$("mRecreate").onclick=()=>setMode("recreate");$("mRevideo").onclick=()=>setMode("revideo");
+$("mContent").onclick=()=>setMode("content");$("mRecreate").onclick=()=>setMode("recreate");$("mRevideo").onclick=()=>setMode("revideo");$("mWeek").onclick=()=>setMode("week");
+let week=[];const DAYN=d=>d.toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"});
+function shuffleWeek(){const ks=Object.keys(PACKS).sort(()=>Math.random()-0.5);week=Array.from({length:7},(_,i)=>ks[i%ks.length])}
+function drawWeek(){if(week.length!==7)shuffleWeek();const t0=new Date();$("wkDays").innerHTML=week.map((p,i)=>{const d=new Date(t0.getTime()+(i+1)*864e5);return`<div class="d"><b>${DAYN(d)}</b><select data-i="${i}" aria-label="Pack for ${DAYN(d)}">${Object.keys(PACKS).map(k=>`<option${k===p?" selected":""}>${esc(k)}</option>`).join("")}</select></div>`}).join("");$("wkDays").querySelectorAll("select").forEach(x=>x.onchange=()=>{week[+x.dataset.i]=x.value})}
+$("wkShuffle").onclick=()=>{shuffleWeek();drawWeek()};
 let recVid=null,recVidDur=0;
 $("recVFile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;const url=URL.createObjectURL(f);
  const d=await new Promise(res=>{const v=document.createElement("video");v.preload="metadata";v.onloadedmetadata=()=>res(v.duration);v.onerror=()=>res(0);v.src=url});
@@ -595,7 +631,7 @@ function cost(){const q=imgPrice(),vm=$("oVMode").value,vr=VID_PRICE[vm][$("oVRe
  const extraStarts=vm!=="best"&&!startFrame?Math.max(0,cnt.videos-cnt.photos):0;
  const total=cnt.photos*q+cnt.videos*vd*vr+extraStarts*q;
  $("pPrice").textContent=` about $${q.toFixed(3).replace(/0$/,"")} each`;$("vPrice").textContent=` about $${(vd*vr).toFixed(2)} each`;
- let tot=total;if(mode==="recreate")tot=cnt.photos*q;if(mode==="revideo"){const n=Math.max(1,cnt.videos);tot=n*(Math.min(30,Math.round(recVidDur||5))*MOTION_PRICE+q)}
+ let tot=total;if(mode==="week")tot=7*(cnt.photos*q+cnt.videos*vd*vr+(cnt.videos&&!cnt.photos&&vm!=="best"?q:0));if(mode==="recreate")tot=cnt.photos*q;if(mode==="revideo"){const n=Math.max(1,cnt.videos);tot=n*(Math.min(30,Math.round(recVidDur||5))*MOTION_PRICE+q)}
  $("goCost").textContent="≈ $"+tot.toFixed(2);$("vidCtr").hidden=mode==="recreate"}
 $("oEng").value=ls.get("oEng","nb3");$("oEng").addEventListener("change",e=>ls.set("oEng",e.target.value));
 ["oQual","oVMode","oVRes","oVDur","oEng"].forEach(i=>$(i).onchange=cost);
@@ -632,13 +668,13 @@ async function makePhoto(B,scene,shotArr,label){const prompt=B.recreate?`${B.hea
  if(!res)res=await fal.subscribe(IMG_MODEL,{input:{prompt,image_urls:B.urls,image_size:$("oSize").value,quality:$("oQual").value,num_images:1,output_format:"jpeg",enable_safety_checker:true}});
  const im=res.data?.images?.[0];if(!im)throw new Error("No image came back");return save("photo",im.url,label,{pack:mode==="content"&&!/^Inspired/.test(label)?label.split(":")[0]:null})}
 
-async function makeVideo(frameData,action,B){const vm=$("oVMode").value;let model,input;
+async function makeVideo(frameData,action,B,label){const vm=$("oVMode").value;let model,input;
  const look="Filmed handheld on an iPhone 17 Pro Max, real-life footage. Natural human motion with real weight and momentum, realistic physics for hair and clothes, natural blinking and micro-expressions, consistent face and body proportions in every frame, hands and legs stay anatomically correct, no morphing, no warping, no flicker, not CGI, not animated.";
  if(vm==="kling"){model=VID_KLING;const r0=refs.slice(0,4);input={start_image_url:await upload(frameData),prompt:`${KEEP} The woman is ${who()} (@Element1); keep her face and body exactly the same. ${action}. ${look}`,duration:String(+$("oVDur").value),generate_audio:false,negative_prompt:NEG,cfg_scale:0.6,enable_safety_checker:true};
   if(r0.length){input.elements=[{frontal_image_url:await upload(r0[0].data),reference_image_urls:await Promise.all(r0.slice(1).map(x=>upload(x.data)))}]}}
  else if(vm==="saver"){model=VID_CHEAP;input={prompt:`${KEEP} The woman in the image is ${who()}. Keep her face, hair, body and features exactly the same throughout. ${action}. ${look}`,prompt_expansion_mode:"disabled",image_url:await upload(frameData),duration:+$("oVDur").value,resolution:$("oVRes").value,enable_safety_checker:true}}
  else{const urls=B.urls.slice(0,10);model=VID_BEST;input={prompt:`${who()} is the woman shown in ${Array.from({length:Math.min(B.n,10)},(_,i)=>"Image "+(i+1)).join(", ")}. Keep her face, hair and features exactly the same throughout. ${$("cDesc").value.trim()} ${action}. ${look}`,prompt_expansion_mode:"balanced",reference_image_urls:urls,duration:+$("oVDur").value,resolution:$("oVRes").value,aspect_ratio:{"portrait_16_9":"9:16","portrait_4_3":"3:4","square_hd":"1:1","landscape_16_9":"16:9"}[$("oSize").value],enable_safety_checker:true};if(frameData)input.image_url=await upload(frameData)}
- const res=await fal.subscribe(model,{input,pollInterval:5000});const v=res.data?.video?.url;if(!v)throw new Error("No video came back");return save("video",v,action,{pack:mode==="content"?pack:null})}
+ const res=await fal.subscribe(model,{input,pollInterval:5000});const v=res.data?.video?.url;if(!v)throw new Error("No video came back");return save("video",v,label||action,{pack:mode==="content"?pack:null})}
 
 $("goBtn").onclick=async()=>{
  if(!KEY){say("Add your fal.ai key first.",true);$("keyBtn").click();return}
@@ -647,6 +683,7 @@ $("goBtn").onclick=async()=>{
  if(mode==="revideo"&&!recVid){say("Upload a video for inspiration first.",true);return}
  if(mode==="revideo"&&!cnt.videos){cnt.videos=1;$("nVideos").textContent=1}
  const nP=mode==="revideo"?0:cnt.photos,nV=mode==="recreate"?0:cnt.videos;if(!nP&&!nV){say("Choose at least 1 photo or video.",true);return}
+ if(mode==="week")return goWeek(nP,nV);
  const btn=$("goBtn");btn.disabled=true;let done=0,fail=0,lastErr;const total=nP+nV;
  const tick=()=>say(`Creating… ${done} of ${total} done${fail?`, ${fail} failed`:""}. Keep this page open.`);
  try{say("Uploading her photos…");const B=await baseRefs();const custom=$("custom").value.trim();
@@ -690,6 +727,18 @@ $("goBtn").onclick=async()=>{
   if(!done)say(lastErr?errText(lastErr):"Nothing came back. Try again.",true);else say(`Done: ${done} new in your gallery${fail?`, ${fail} failed (${errText(lastErr)})`:""}. Tap one to see it big.`,false);
  }catch(e){pending=0;drawPending();say(errText(e),true)}finally{btn.disabled=false}};
 
+async function goWeek(nP,nV){const btn=$("goBtn");btn.disabled=true;let done=0,fail=0,lastErr;const total=7*(nP+nV);
+ const tick=()=>say(`Making your week… ${done} of ${total} done${fail?`, ${fail} failed`:""}. Keep this page open.`);
+ try{say("Uploading her photos…");const B=await baseRefs();const t0=new Date();const wk="Week of "+DAYN(new Date(t0.getTime()+864e5));const vm=$("oVMode").value;
+  pending=total;drawPending();tick();
+  await pool(week.map((P,i)=>async()=>{const day=`📅 ${wk} · Day ${i+1} (${DAYN(new Date(t0.getTime()+(i+1)*864e5))}) · ${P}`;const photos=[];
+   for(let k=0;k<nP;k++){const sc=ideaFor(P,!!B.o,!!B.bg);const sh=shotFor();try{photos.push(await makePhoto(B,sc,sh,`${day}: ${sc} (${sh[0]})`));done++}catch(e){fail++;lastErr=e}pending--;drawPending();tick()}
+   for(let k=0;k<nV;k++){try{let frame=null;if(vm!=="best"){const src=photos[k%Math.max(1,photos.length)]||await makePhoto(B,ideaFor(P,!!B.o,!!B.bg),SHOTS.friend,`${day}: video start photo`);frame=await toData(src.blob||await (await fetch(src.url)).blob())}
+     const act=$("vCustom").value.trim()||(vm==="best"?pick(PACKS[P].vid):SUBTLE);await makeVideo(frame,act,B,`${day}: video, ${act}`);done++}catch(e){fail++;lastErr=e}pending--;drawPending();tick()}}),2);
+  pending=0;drawPending();
+  if(!done)say(lastErr?errText(lastErr):"Nothing came back. Try again.",true);else say(`Your week is ready: ${done} new${fail?`, ${fail} failed (${errText(lastErr)})`:""}. See Gallery > Week plan.`,false);
+ }catch(e){pending=0;drawPending();say(errText(e),true)}finally{btn.disabled=false}}
+
 // ---------- gallery ----------
 const objUrls=new Map();let items=[],filter="all",lbList=[],lbI=0;
 function urlOf(i){if(!i.blob)return i.url;if(!objUrls.has(i.id))objUrls.set(i.id,URL.createObjectURL(i.blob));return objUrls.get(i.id)}
@@ -697,17 +746,29 @@ async function save(type,url,prompt,meta={}){let blob=null;try{blob=await (await
 const tile=i=>`<button class="gi" data-id="${i.id}" aria-label="Open">${i.type==="video"?`<video src="${urlOf(i)}" muted playsinline loop preload="metadata"></video><span class="badge">▶ Video</span>`:`<img src="${urlOf(i)}" alt="" loading="lazy">`}</button>`;
 async function drawGal(){items=(await allC("gallery")).sort((a,b)=>(b.at||0)-(a.at||0)||b.id-a.id);
  for(const k of Object.keys(PACKS)){const c=items.find(i=>i.type==="photo"&&i.pack===k);covers[k]=c?urlOf(c):null}drawPacks();
- const list=items.filter(i=>filter==="all"||i.type===filter);
- $("gal").innerHTML=list.length?list.map(tile).join(""):'<div class="empty">Nothing yet. Go to Create and tap Generate.</div>';
+ const WK=/^📅 (Week of [^·]+?) · (Day (\d+)[^·]*?) · /;let list=items.filter(i=>filter==="all"||filter==="week"?(filter==="all"||WK.test(i.prompt||"")):i.type===filter);
+ if(filter==="week"){const g=new Map();list.forEach(i=>{const m=i.prompt.match(WK);const k=m[1];if(!g.has(k))g.set(k,new Map());const d=g.get(k);const dk=+m[3];if(!d.has(dk))d.set(dk,{name:m[2]+" · "+i.prompt.match(/ · ([^·:]+):/)?.[1],its:[]});d.get(dk).its.push(i)});
+  list=[];let h="";for(const[k,d]of g){h+=`<h3 class="gh">${esc(k)}</h3>`;for(const dk of[...d.keys()].sort((a,b)=>a-b)){const x=d.get(dk);x.its.sort((a,b)=>(a.at||0)-(b.at||0));list.push(...x.its);h+=`<p class="gh small" style="margin:6px 0 0">${esc(x.name)}</p>`+x.its.map(tile).join("")}}
+  $("gal").innerHTML=h||'<div class="empty">No week plan yet. In Create, tap “Week plan”.</div>'}
+ else $("gal").innerHTML=list.length?list.map(tile).join(""):'<div class="empty">Nothing yet. Go to Create and tap Generate.</div>';
+ if(car){$("gal").querySelectorAll(".gi[data-id]").forEach(b=>{const n=car.indexOf(+b.dataset.id);if(n>=0){b.classList.add("picked");b.insertAdjacentHTML("beforeend",`<span class="sel">${n+1}</span>`)}})}
  $("latest").innerHTML=items.length?items.slice(0,12).map(tile).join(""):'<div class="empty" style="grid-column:1/-1">Your new photos and videos appear here.</div>';drawPending();
- for(const g of["gal","latest"]){const L=g==="gal"?list:items.slice(0,12);$(g).querySelectorAll(".gi[data-id]").forEach(b=>{b.onclick=()=>openLb(L,L.findIndex(x=>x.id==+b.dataset.id));const v=b.querySelector("video");if(v){b.onmouseenter=()=>v.play().catch(()=>{});b.onmouseleave=()=>v.pause()}})}}
-$("gFilter").querySelectorAll("button").forEach(b=>b.onclick=()=>{filter=b.dataset.f;$("gFilter").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));drawGal()});
+ for(const g of["gal","latest"]){const L=g==="gal"?list:items.slice(0,12);$(g).querySelectorAll(".gi[data-id]").forEach(b=>{b.onclick=()=>{if(car&&g==="gal"){const id=+b.dataset.id,n=car.indexOf(id);n>=0?car.splice(n,1):car.length<20&&car.push(id);drawCar();drawGal();return}openLb(L,L.findIndex(x=>x.id==+b.dataset.id))};const v=b.querySelector("video");if(v){b.onmouseenter=()=>v.play().catch(()=>{});b.onmouseleave=()=>v.pause()}})}}
+let car=null;function drawCar(){$("cbar").hidden=!car;$("carBtn").setAttribute("aria-pressed",!!car);if(car)$("cN").textContent=car.length?`${car.length} selected. The numbers show the order in the post (tap again to remove).`:"Tap photos or videos in the order you want them in the post (up to 20)."}
+const carItems=()=>(car||[]).map(id=>items.find(i=>i.id===id)).filter(Boolean);
+$("carBtn").onclick=()=>{car=car?null:[];drawCar();drawGal()};$("cDone").onclick=()=>{car=null;drawCar();drawGal()};$("cClear").onclick=()=>{car=[];drawCar();drawGal()};
+$("cPrev").onclick=()=>{const L=carItems();if(L.length)openLb(L,0)};
+$("cShare").onclick=async()=>{const L=carItems();if(!L.length)return;$("cN").textContent="Preparing files…";
+ const files=[];for(const[i,it]of L.entries()){const b=it.blob||await (await fetch(it.url)).blob();const ext=it.type==="video"?"mp4":"jpg";files.push(new File([b],`carousel-${String(i+1).padStart(2,"0")}.${ext}`,{type:b.type||(it.type==="video"?"video/mp4":"image/jpeg")}))}
+ try{if(navigator.canShare&&navigator.canShare({files})){await navigator.share({files});drawCar();return}}catch(e){if(e?.name==="AbortError"){drawCar();return}}
+ for(const f of files){const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();a.remove();await new Promise(r=>setTimeout(r,400))}drawCar()};
+$("gFilter").querySelectorAll("button[data-f]").forEach(b=>b.onclick=()=>{filter=b.dataset.f;$("gFilter").querySelectorAll("button").forEach(x=>x.dataset.f&&x.setAttribute("aria-pressed",x===b));drawGal()});
 function openLb(list,i){lbList=list;lbI=i;drawLb();$("lb").hidden=false;document.body.style.overflow="hidden"}
 function closeLb(){$("lb").hidden=true;document.body.style.overflow="";$("lbStage").innerHTML=""}
 function drawLb(){const it=lbList[lbI];if(!it){closeLb();return}
  $("lbStage").innerHTML=(it.type==="video"?`<video src="${urlOf(it)}" controls autoplay playsinline loop></video>`:`<img src="${urlOf(it)}" alt="">`)+(lbList.length>1?'<button class="nx prev" aria-label="Previous">‹</button><button class="nx next" aria-label="Next">›</button>':"");
  $("lbCap").textContent=it.prompt||"";$("lbN").textContent=`${lbI+1} / ${lbList.length}`;
- $("lbLike").hidden=$("lbVid").hidden=it.type!=="photo";$("lbDel").textContent="Delete";
+ $("lbLike").hidden=$("lbVid").hidden=$("lbTalk").hidden=$("lbUp").hidden=it.type!=="photo";$("lbUp").textContent="Upscale 4K";$("lbUp").disabled=false;$("lbDel").textContent="Delete";
  const p=$("lbStage").querySelector(".prev"),n=$("lbStage").querySelector(".next");if(p){p.onclick=()=>{lbI=(lbI-1+lbList.length)%lbList.length;drawLb()};n.onclick=()=>{lbI=(lbI+1)%lbList.length;drawLb()}}}
 let tx0=null;$("lbStage").addEventListener("touchstart",e=>{tx0=e.touches[0].clientX},{passive:true});
 $("lbStage").addEventListener("touchend",e=>{if(tx0==null)return;const dx=e.changedTouches[0].clientX-tx0;tx0=null;if(Math.abs(dx)>50&&lbList.length>1){lbI=(lbI+(dx<0?1:-1)+lbList.length)%lbList.length;drawLb()}});
@@ -717,10 +778,29 @@ $("lbDl").onclick=()=>{const it=lbList[lbI];const a=document.createElement("a");
 const dataOf=async it=>toData(it.blob||await (await fetch(it.url)).blob());
 $("lbLike").onclick=async()=>{like=await dataOf(lbList[lbI]);closeLb();setMode("content");view("create");drawTags();say("Using this photo for “More like this”. Tap Generate.")};
 $("lbVid").onclick=async()=>{startFrame=await dataOf(lbList[lbI]);closeLb();setMode("content");cnt.photos=0;cnt.videos=Math.max(1,cnt.videos);$("nPhotos").textContent=0;$("nVideos").textContent=cnt.videos;view("create");drawTags();cost();say("This photo will start the video. Tap Generate.")};
+let talkIt=null;const TALK_PRICE=0.10,TTS_PRICE=0.0001;
+function talkCost(){const n=$("tText").value.trim().length;const sec=Math.max(2,n/14);$("tCost").textContent=n?`About ${Math.round(sec)} seconds of video, ≈ $${(sec*TALK_PRICE+n*TTS_PRICE).toFixed(2)}`:""}
+$("lbTalk").onclick=()=>{talkIt=lbList[lbI];$("tVoice").value=ls.get("voice_"+cur,"Sarah");$("tLang").value=ls.get("tLang","el");$("tStat").textContent="";talkCost();$("talkDlg").showModal()};
+$("tText").oninput=talkCost;$("tClose").onclick=()=>$("talkDlg").close();
+$("tGo").onclick=async()=>{const text=$("tText").value.trim();if(!text){$("tStat").textContent="Write what she says first.";return}if(!KEY){$("tStat").textContent="Add your fal.ai key first.";return}
+ ls.set("voice_"+cur,$("tVoice").value);ls.set("tLang",$("tLang").value);const b=$("tGo");b.disabled=true;
+ try{$("tStat").textContent="Making her voice…";const ti={text,voice:$("tVoice").value,stability:0.45,similarity_boost:0.75,style:0.25,enable_safety_checker:true};if($("tLang").value)ti.language_code=$("tLang").value;
+  const a=await fal.subscribe(TTS,{input:ti});const au=a.data?.audio?.url;if(!au)throw new Error("No voice came back");
+  $("tStat").textContent="Making the talking video… this takes a few minutes. Keep this page open.";
+  const img=await upload(await dataOf(talkIt));const mood=$("tMood").value.trim();
+  const r=await fal.subscribe(TALK,{input:{image_url:img,audio_url:au,resolution:"1080p",motion_prompt:`She talks naturally to the camera like a real TikTok creator filming herself on an iPhone${mood?", "+mood:""}. Natural head movement, real blinking, small hand gestures, keep her face exactly as in the photo.`,enable_safety_checker:true},pollInterval:5000});
+  const v=r.data?.video?.url;if(!v)throw new Error("No video came back");const rec=await save("video",v,"Talking: "+text.slice(0,140));
+  $("talkDlg").close();$("tText").value="";openLb(items,items.findIndex(x=>x.id===rec.id))}
+ catch(e){$("tStat").textContent=errText(e)}finally{b.disabled=false}};
+$("lbUp").onclick=async()=>{const it=lbList[lbI],b=$("lbUp");if(!KEY){say("Add your fal.ai key first.",true);return}b.disabled=true;b.textContent="Making 4K…";
+ try{const im=$("lbStage").querySelector("img");const long=Math.max(im?.naturalWidth||1024,im?.naturalHeight||1024);const f=Math.round(Math.max(1.5,Math.min(4,3840/long))*100)/100;
+  const r=await fal.subscribe(UPSCALE,{input:{image_url:await upload(await dataOf(it)),model:"High Fidelity V2",upscale_factor:f,output_format:"jpeg",face_enhancement:true,face_enhancement_creativity:0,face_enhancement_strength:0.4,enable_safety_checker:true}});
+  const u=r.data?.image?.url;if(!u)throw new Error("No image came back");const rec=await save("photo",u,"4K: "+(it.prompt||"").replace(/^4K: /,""));b.textContent="✓ 4K saved";openLb(items,items.findIndex(x=>x.id===rec.id))}
+ catch(e){b.disabled=false;b.textContent="Upscale 4K";$("lbCap").textContent=errText(e)}};
 $("lbDel").onclick=async()=>{const b=$("lbDel");if(b.textContent==="Delete"){b.textContent="Tap again to delete";setTimeout(()=>{b.textContent="Delete"},3000);return}
  const it=lbList[lbI];await delRec("gallery",it);lbList.splice(lbI,1);if(lbI>=lbList.length)lbI=lbList.length-1;await drawGal();lbList.length?drawLb():closeLb()};
 
-const APPV="v17";
+const APPV="v18";
 if(location.protocol.startsWith("http")){const chk=async()=>{try{const t=await (await fetch(location.pathname+"?t="+Date.now(),{cache:"no-store"})).text();const m=t.match(/const APPV="(v\d+)"/);if(m&&m[1]!==APPV&&!document.getElementById("upd")){document.body.insertAdjacentHTML("beforeend",`<button id="upd" style="position:fixed;z-index:60;left:50%;transform:translateX(-50%);top:calc(64px + env(safe-area-inset-top));background:var(--acc);color:#1a0d0a;border-radius:999px;font-weight:800;box-shadow:0 6px 20px #000a">New version ready: tap to update</button>`);$("upd").onclick=()=>location.reload()}}catch{}};chk();setInterval(chk,300000);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")chk()})}
 keyUI();drawPacks();cost();locLine();loadRefs().then(drawChars);drawGal();drawLib("outfits");drawLib("backgrounds");drawLib("products");$("prodHow").value=ls.get("prodHow","wearing exactly this product");if(!$("prodHow").value)$("prodHow").selectedIndex=0;$("prodHow").onchange=e=>ls.set("prodHow",e.target.value);$("qHow").value=$("prodHow").value;if(GH&&GHREPO){setSync("☁ Synced");scheduleSync(500)}
 }
