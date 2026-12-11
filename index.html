@@ -152,7 +152,8 @@ a{color:var(--acc2)}
    <div class="chars" id="charsC"></div>
    <div class="seg" role="group" aria-label="Mode">
      <button id="mContent" aria-pressed="true">Content</button>
-     <button id="mRecreate" aria-pressed="false">Put her in a photo</button>
+     <button id="mRecreate" aria-pressed="false">Her in a photo</button>
+     <button id="mRevideo" aria-pressed="false">Her in a video</button>
    </div>
 
    <div id="contentBox">
@@ -168,24 +169,28 @@ a{color:var(--acc2)}
    </div>
 
    <div id="recreateBox" hidden>
-     <h3 style="margin-top:0">Upload any photo for inspiration</h3>
-     <div class="drop" id="recDrop" tabindex="0" role="button"><span id="recHint">Tap to upload a photo (a pose, an outfit or a place you like)</span><img id="recImg" alt="" hidden></div>
+     <h3 style="margin-top:0" id="recTitle">Upload any photo for inspiration</h3>
+     <div class="drop" id="recDrop" tabindex="0" role="button"><span id="recHint">Tap to upload a photo (a pose, an outfit or a place you like)</span><img id="recImg" alt="" hidden><video id="recVid" muted playsinline loop autoplay hidden style="max-height:280px;border-radius:14px"></video></div>
      <input type="file" id="recFile" accept="image/*" hidden>
+     <input type="file" id="recVFile" accept="video/*" hidden>
      <h3>What to copy from it</h3>
      <div class="checks">
-       <label><input type="checkbox" id="cpPose" checked>Pose</label>
+       <label><input type="checkbox" id="cpPose" checked><span id="lbPose">Pose</span></label>
        <label><input type="checkbox" id="cpOutfit" checked>Outfit</label>
        <label><input type="checkbox" id="cpPlace" checked>Place / background</label>
-       <label><input type="checkbox" id="cpLight" checked>Light and camera angle</label>
+       <label><input type="checkbox" id="cpLight" checked><span id="lbLight">Light and camera angle</span></label>
      </div>
-     <p class="small">The app makes a brand-new photo of your character inspired by it. Her face and body always come from her own reference photos, never from the person in the uploaded photo.</p>
+     <h3>Background</h3>
+     <div class="chips" id="bgPick"></div>
+     <p class="small" id="bgNote"></p>
+     <p class="small" id="recAbout">The app makes a brand-new photo of your character inspired by it. Her face and body always come from her own reference photos, never from the person in the uploaded photo.</p>
      <h3>Extra notes <span class="small">(optional)</span></h3>
      <textarea id="recNotes" placeholder="e.g. make the dress red, add sunglasses"></textarea>
    </div>
 
    <div class="tags" id="usingTags"></div>
 
-   <div class="ctr"><div><b>Photos</b><span class="small" id="pPrice"></span></div><div class="st"><button data-c="photos" data-d="-1" aria-label="Fewer photos">−</button><output id="nPhotos">4</output><button data-c="photos" data-d="1" aria-label="More photos">+</button></div></div>
+   <div class="ctr" id="ctrP"><div><b>Photos</b><span class="small" id="pPrice"></span></div><div class="st"><button data-c="photos" data-d="-1" aria-label="Fewer photos">−</button><output id="nPhotos">4</output><button data-c="photos" data-d="1" aria-label="More photos">+</button></div></div>
    <div class="ctr" id="vidCtr"><div><b>Videos</b><span class="small" id="vPrice"></span></div><div class="st"><button data-c="videos" data-d="-1" aria-label="Fewer videos">−</button><output id="nVideos">0</output><button data-c="videos" data-d="1" aria-label="More videos">+</button></div></div>
 
    <details class="more">
@@ -500,8 +505,8 @@ async function drawLib(kind){lib[kind]=await allC(kind);if(!lib[kind].some(x=>x.
  $(kind).innerHTML=lib[kind].map(x=>`<div class="th" data-id="${x.id}" role="button" tabindex="0" aria-pressed="${x.id===sel[kind]}"><img src="${x.data}" alt="">${x.name?`<span style="position:absolute;left:0;right:0;bottom:0;padding:4px 6px;font-size:11px;font-weight:700;background:#000a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(x.name)}</span>`:""}<button class="x" data-id="${x.id}" aria-label="Remove">×</button></div>`).join("")+'<button class="th add">+ Add</button>';
  $(kind).querySelectorAll(".th[data-id]").forEach(f=>{const t=()=>{sel[kind]=sel[kind]===+f.dataset.id?null:+f.dataset.id;drawLib(kind)};f.onclick=t;f.onkeydown=e=>{if(e.key==="Enter")t()}});
  $(kind).querySelectorAll(".x").forEach(b=>b.onclick=async e=>{e.stopPropagation();await delRec(kind,lib[kind].find(x=>x.id==+b.dataset.id));drawLib(kind)});
- $(kind).querySelector(".add").onclick=()=>{libTarget=kind;$("libFile").click()};drawTags()}
-$("libFile").onchange=async e=>{let last;for(const f of e.target.files)last=await putC(libTarget,{data:await toData(f),...(libTarget==="backgrounds"?{name:$("placeName").value.trim()||null}:{})});e.target.value="";if(libTarget==="backgrounds")$("placeName").value="";if(last!=null)sel[libTarget]=last;drawLib(libTarget)};
+ $(kind).querySelector(".add").onclick=()=>{libTarget=kind;$("libFile").click()};drawTags();if(kind==="backgrounds")drawBgPick()}
+$("libFile").onchange=async e=>{let last;for(const f of e.target.files)last=await putC(libTarget,{data:await toData(f),...(libTarget==="backgrounds"?{name:$("placeName").value.trim()||null}:{})});e.target.value="";if(libTarget==="backgrounds"){$("placeName").value="";$("cpPlace").checked=false}if(last!=null)sel[libTarget]=last;drawLib(libTarget)};
 const chosen=k=>lib[k].find(x=>x.id===sel[k]);
 
 // ---------- create: packs, styles, shots ----------
@@ -514,9 +519,31 @@ function chipRow(el,obj,get,set){el.innerHTML=Object.entries(obj).map(([k,v])=>`
 chipRow($("styles"),STYLES,()=>style,v=>style=v);
 chipRow($("shots"),SHOTS,()=>shot,v=>shot=v);
 $("oCam").innerHTML=Object.entries(CAMS).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join("");$("oCam").value=ls.get("cCam","iphone");$("oCam").onchange=e=>ls.set("cCam",e.target.value);
-function setMode(m){mode=m;$("mContent").setAttribute("aria-pressed",m==="content");$("mRecreate").setAttribute("aria-pressed",m==="recreate");$("contentBox").hidden=m!=="content";$("recreateBox").hidden=m!=="recreate";cost()}
-$("mContent").onclick=()=>setMode("content");$("mRecreate").onclick=()=>setMode("recreate");
-$("recDrop").onclick=()=>$("recFile").click();$("recDrop").onkeydown=e=>{if(e.key==="Enter")$("recFile").click()};
+function setMode(m){mode=m;$("mContent").setAttribute("aria-pressed",m==="content");$("mRecreate").setAttribute("aria-pressed",m==="recreate");$("mRevideo").setAttribute("aria-pressed",m==="revideo");
+ const rv=m==="revideo";$("contentBox").hidden=m!=="content";$("recreateBox").hidden=m==="content";
+ $("recTitle").textContent=rv?"Upload any video for inspiration (2–15 seconds)":"Upload any photo for inspiration";
+ $("recHint").textContent=rv?(recVid?"Tap to change the video":"Tap to upload a video (a dance, a trend, a walk you like)"):(recImg?"Tap to change the photo":"Tap to upload a photo (a pose, an outfit or a place you like)");
+ $("recImg").hidden=rv||!recImg;$("recVid").hidden=!rv||!recVid;
+ $("lbPose").textContent=rv?"Moves / dance":"Pose";$("lbLight").textContent=rv?"Camera movement":"Light and camera angle";
+ $("recAbout").textContent=rv?"The app makes a brand-new video of your character inspired by it.":"The app makes a brand-new photo of your character inspired by it.";
+ $("ctrP").hidden=rv;drawBgPick();cost()}
+$("mContent").onclick=()=>setMode("content");$("mRecreate").onclick=()=>setMode("recreate");$("mRevideo").onclick=()=>setMode("revideo");
+let recVid=null,recVidDur=0;
+$("recVFile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;const url=URL.createObjectURL(f);
+ const d=await new Promise(res=>{const v=document.createElement("video");v.preload="metadata";v.onloadedmetadata=()=>res(v.duration);v.onerror=()=>res(0);v.src=url});
+ if(d&&(d<2||d>15.5)){say(`This video is ${d.toFixed(0)} seconds. Please use a clip between 2 and 15 seconds (trim it on your phone first).`,true);return}
+ recVid=f;recVidDur=d||5;$("recVid").src=url;$("recVid").hidden=false;$("recHint").textContent="Tap to change the video";say("");cost()};
+function drawBgPick(){const bg=chosen("backgrounds");const fromRef=$("cpPlace").checked&&!bg;const what=mode==="revideo"?"video":"photo";
+ const opts=[["ref",`From the ${what}`,fromRef],["new","A new place",!fromRef&&!bg],...lib.backgrounds.map(x=>[String(x.id),x.name||"My place",bg&&bg.id===x.id]),["up","+ Upload my background",false]];
+ $("bgPick").innerHTML=opts.map(o=>`<button class="chip" data-k="${o[0]}" aria-pressed="${!!o[2]}">${esc(o[1])}</button>`).join("");
+ $("bgPick").querySelectorAll("button").forEach(b=>b.onclick=()=>{const k=b.dataset.k;
+  if(k==="ref"){$("cpPlace").checked=true;sel.backgrounds=null;drawBgPick();drawLib("backgrounds")}
+  else if(k==="new"){$("cpPlace").checked=false;sel.backgrounds=null;drawBgPick();drawLib("backgrounds")}
+  else if(k==="up"){libTarget="backgrounds";$("libFile").click()}
+  else{$("cpPlace").checked=false;sel.backgrounds=+k;drawBgPick();drawLib("backgrounds")}});
+ const L=(C().loc||"").trim();$("bgNote").textContent=bg?`She will be in “${bg.name||"your place"}”.`:fromRef?`Same place as the ${what}.`:`A different place${L?" in "+L:""}.`}
+$("cpPlace").addEventListener("change",()=>{if($("cpPlace").checked&&sel.backgrounds){sel.backgrounds=null;drawLib("backgrounds")}else drawBgPick()});
+$("recDrop").onclick=()=>$(mode==="revideo"?"recVFile":"recFile").click();$("recDrop").onkeydown=e=>{if(e.key==="Enter")$("recDrop").click()};
 $("recFile").onchange=async e=>{if(e.target.files[0]){recImg=await toData(e.target.files[0]);$("recImg").src=recImg;$("recImg").hidden=false;$("recHint").textContent="Tap to change the photo"}e.target.value=""};
 document.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{const k=b.dataset.c,max=k==="photos"?10:4;cnt[k]=Math.max(0,Math.min(max,cnt[k]+ +b.dataset.d));$(k==="photos"?"nPhotos":"nVideos").textContent=cnt[k];cost()});
 function drawTags(){const t=[];const o=chosen("outfits"),bg=chosen("backgrounds");
@@ -531,7 +558,8 @@ function cost(){const q=imgPrice(),vm=$("oVMode").value,vr=VID_PRICE[vm][$("oVRe
  const extraStarts=vm==="saver"&&!startFrame?Math.max(0,cnt.videos-cnt.photos):0;
  const total=cnt.photos*q+cnt.videos*vd*vr+extraStarts*q;
  $("pPrice").textContent=` about $${q.toFixed(3).replace(/0$/,"")} each`;$("vPrice").textContent=` about $${(vd*vr).toFixed(2)} each`;
- $("goCost").textContent="≈ $"+total.toFixed(2);$("vidCtr").hidden=mode==="recreate"}
+ let tot=total;if(mode==="recreate")tot=cnt.photos*q;if(mode==="revideo"){const n=Math.max(1,cnt.videos);tot=n*Math.min(10,Math.round(recVidDur||5))*VID_PRICE.best[$("oVRes").value]}
+ $("goCost").textContent="≈ $"+tot.toFixed(2);$("vidCtr").hidden=mode==="recreate"}
 $("oEng").value=ls.get("oEng","nb3");$("oEng").addEventListener("change",e=>ls.set("oEng",e.target.value));
 ["oQual","oVMode","oVRes","oVDur","oEng"].forEach(i=>$(i).onchange=cost);
 
@@ -550,8 +578,8 @@ async function baseRefs(){const urls=[];for(const r of refs)urls.push(await uplo
  if(bg){urls.push(await upload(bg.data));extra+=` Image ${urls.length} shows ${bg.name?`her own place ("${bg.name}")`:"a location"}: place her inside exactly this place, keeping the same room, furniture and decor with matching light, perspective and realistic shadows.`}
  const pr=chosen("products");if(pr){urls.push(await upload(pr.data));extra+=` Image ${urls.length} shows a brand product. She is ${$("prodHow").value}. Reproduce the product accurately: same shape, proportions, colours, materials, logo and any text on it, at a realistic size. Make it clearly visible and naturally part of the moment, like a real sponsored Instagram post.`}
  if(like){urls.push(await upload(like));extra+=` Image ${urls.length} is an earlier photo of her: keep the same place, outfit and lighting, but use a different natural pose and camera angle.`}
- const L=mode==="content"&&!bg?locFor(pack):"";if(L)extra+=` LOCATION: this is set in ${L}. Use a real-looking local spot in ${L} with its typical architecture, streets, shops, signs in the local language, local cars and local everyday vibe. Change any place idea below to the closest real equivalent in ${L}.`;
- return{urls,n,o,bg,head:`Images 1 to ${n} all show the same person, ${who()}. Create a new photo of exactly this person: keep her face, facial features, skin, body, hair colour and hairstyle identical to those images. ${$("cDesc").value.trim()}${extra}`}}
+ const L=!bg&&(mode==="content"||!$("cpPlace").checked)?locFor(mode==="content"?pack:"x"):"";if(L)extra+=` LOCATION: this is set in ${L}. Use a real-looking local spot in ${L} with its typical architecture, streets, shops, signs in the local language, local cars and local everyday vibe. Change any place idea below to the closest real equivalent in ${L}.`;
+ return{urls,n,o,bg,extra,head:`Images 1 to ${n} all show the same person, ${who()}. Create a new photo of exactly this person: keep her face, facial features, skin, body, hair colour and hairstyle identical to those images. ${$("cDesc").value.trim()}${extra}`}}
 const locFor=p=>{const l=(C().loc||"").trim();return l&&p!=="Travel"?l:""};
 function ideaFor(p,hasOutfit,hasBg){const P=PACKS[p];const st=STYLES[style][1];const L=locFor(p);const place=pick(P.places)+(L?` in ${L}`:"");
  const parts=[pick(P.acts)+(hasBg?"":`, at ${place}`)];if(!hasOutfit)parts.push(`wearing ${pick(P.outfits)}`);if(st&&!hasOutfit)parts.push(st);parts.push(pick(P.light));
@@ -562,7 +590,7 @@ const fullPrompt=(head,scene,shotTxt)=>`${head} SCENE (follow exactly, this deci
 // placeholders in Latest
 let pending=0;function drawPending(){document.querySelectorAll("#latest .wait").forEach(e=>e.remove());const h=Array.from({length:pending},()=>'<div class="gi wait">Creating…</div>').join("");$("latest").insertAdjacentHTML("afterbegin",h)}
 
-async function makePhoto(B,scene,shotArr,label){const prompt=fullPrompt(B.head,scene,shotArr?.[1]);let res;
+async function makePhoto(B,scene,shotArr,label){const prompt=B.recreate?`${B.head} ${styleNow()} Single photo, one person, no text, no watermark, no collage.`:fullPrompt(B.head,scene,shotArr?.[1]);let res;
  if($("oEng").value==="nb3"){try{res=await fal.subscribe(NB3,{input:{prompt,image_urls:B.urls.slice(0,14),aspect_ratio:SIZE2AR[$("oSize").value]||"3:4",resolution:$("oQual").value==="high"?"2K":"1K",num_images:1,output_format:"jpeg"}})}catch(e){if(/exhausted|balance|insufficient|402|401|403|safety|flagged/i.test(String(e?.message)+JSON.stringify(e?.body||"")))throw e;res=null}}
  if(!res)res=await fal.subscribe(IMG_MODEL,{input:{prompt,image_urls:B.urls,image_size:$("oSize").value,quality:$("oQual").value,num_images:1,output_format:"jpeg",enable_safety_checker:true}});
  const im=res.data?.images?.[0];if(!im)throw new Error("No image came back");return save("photo",im.url,label,{pack:mode==="content"&&!/^Inspired/.test(label)?label.split(":")[0]:null})}
@@ -577,22 +605,36 @@ $("goBtn").onclick=async()=>{
  if(!KEY){say("Add your fal.ai key first.",true);$("keyBtn").click();return}
  if(!refs.length){say(`Add reference photos of ${C().name||"your character"} first (Characters tab).`,true);return}
  if(mode==="recreate"&&!recImg){say("Upload a photo for inspiration first.",true);return}
- const nP=cnt.photos,nV=mode==="recreate"?0:cnt.videos;if(!nP&&!nV){say("Choose at least 1 photo or video.",true);return}
+ if(mode==="revideo"&&!recVid){say("Upload a video for inspiration first.",true);return}
+ if(mode==="revideo"&&!cnt.videos){cnt.videos=1;$("nVideos").textContent=1}
+ const nP=mode==="revideo"?0:cnt.photos,nV=mode==="recreate"?0:cnt.videos;if(!nP&&!nV){say("Choose at least 1 photo or video.",true);return}
  const btn=$("goBtn");btn.disabled=true;let done=0,fail=0,lastErr;const total=nP+nV;
  const tick=()=>say(`Creating… ${done} of ${total} done${fail?`, ${fail} failed`:""}. Keep this page open.`);
  try{say("Uploading her photos…");const B=await baseRefs();const custom=$("custom").value.trim();
   let jobs=[];const made=[];const P0=pack;
-  if(mode==="recreate"){B.urls.push(await upload(recImg));const R=B.urls.length;
-   const cp=[["cpPose","her pose and body position"],["cpOutfit","the outfit"],["cpPlace","the place and background"],["cpLight","the lighting, colours and camera angle"]].filter(([id])=>$(id).checked).map(x=>x[1]);
-   const head=`${B.head} Image ${R} is only an inspiration photo. Create a brand-new original photo of ${who()} that recreates ${cp.length?cp.join(", "):"the general mood"} from Image ${R}. Her face, skin, hair and body must come only from Images 1 to ${B.n}, never from anyone in Image ${R}.`;
+  const rules=(R,kind)=>{const isV=kind==="Video";const ref=`${kind} ${R}`;const yes=[],no=[];
+    if($("cpPose").checked)yes.push(isV?"the exact moves, dance steps, gestures and timing":"the exact same pose: same body position, arm and leg placement, hand positions, head tilt and where she looks");else no.push(isV?`Do NOT copy the moves from ${ref}; she moves differently and naturally.`:`Do NOT copy the pose from ${ref}; use a different natural pose.`);
+    if(B.o)no.push(`Do NOT copy the outfit from ${ref}; she wears the outfit from her outfit image.`);else if($("cpOutfit").checked)yes.push("the outfit");else no.push(`Do NOT copy the outfit from ${ref}; dress her in a different outfit that suits the scene.`);
+    if(B.bg)no.push(`Do NOT use the place or background from ${ref} at all; use only her own place image.`);else if($("cpPlace").checked)yes.push("the place and background");else no.push(`Do NOT use the place or background from ${ref} at all; put her in a completely different place${locFor("x")?" in "+locFor("x"):""}.`);
+    if($("cpLight").checked)yes.push(isV?"the camera movement and framing":"the lighting, colours and camera angle");else no.push(isV?"Use a different, simple handheld camera movement.":`Do NOT copy the lighting or camera angle from ${ref}; use natural light and a different angle.`);
+    const notes=$("recNotes").value.trim();
+    return`${notes?`CHANGES REQUESTED (most important, apply exactly even if ${ref} shows something else): ${notes}. `:""}${ref} is only an inspiration ${isV?"video":"photo"}. Copy from it: ${yes.length?yes.join(", "):"only the general mood"}. ${no.join(" ")} Her face, skin, hair and body must come only from Images 1 to ${B.n}, never from anyone in ${ref}.`};
+  if(mode==="revideo"){say("Uploading the video…");const vurl=await fal.storage.upload(recVid);const notes=$("recNotes").value.trim();
+   const look="Filmed handheld on an iPhone 17 Pro Max, realistic natural motion, real skin texture, real-life footage look, not CGI.";
+   const urls=B.urls.slice(0,11);const input={prompt:`${who()} is the woman shown in Images 1 to ${Math.min(B.n,11)}. Keep her face, hair and body exactly the same throughout. ${$("cDesc").value.trim()}${B.extra} ${rules(1,"Video")} ${look}`,
+    prompt_expansion_mode:"balanced",reference_image_urls:urls,reference_video_urls:[vurl],duration:Math.max(2,Math.min(10,Math.round(recVidDur||5))),resolution:$("oVRes").value,aspect_ratio:SIZE2AR[$("oSize").value]||"9:16",enable_safety_checker:true};
+   jobs=Array.from({length:nV},()=>async()=>{try{const res=await fal.subscribe(VID_BEST,{input,pollInterval:5000});const v=res.data?.video?.url;if(!v)throw new Error("No video came back");made.push(await save("video",v,"Inspired video"+(notes?": "+notes:"")));done++}catch(e){fail++;lastErr=e}pending--;drawPending();tick()});
+   pending=total;drawPending();tick();await pool(jobs,2);jobs=[]}
+  else if(mode==="recreate"){B.urls.push(await upload(recImg));const R=B.urls.length;
+   const head=`${B.head} ${rules(R,"Image")}`;
    const notes=$("recNotes").value.trim();
-   jobs=Array.from({length:nP},()=>async()=>{try{made.push(await makePhoto({...B,head},notes||"recreate the inspiration photo naturally",null,"Inspired photo"+(notes?": "+notes:"")));done++}catch(e){fail++;lastErr=e}pending--;drawPending();tick()});
+   jobs=Array.from({length:nP},()=>async()=>{try{made.push(await makePhoto({...B,head,recreate:true},"",null,"Inspired photo"+(notes?": "+notes:"")));done++}catch(e){fail++;lastErr=e}pending--;drawPending();tick()});
   }else{
    jobs=Array.from({length:nP},()=>async()=>{const sc=custom||ideaFor(P0,!!B.o,!!B.bg);const sh=shotFor();try{made.push(await makePhoto(B,sc,sh,`${custom?"":P0+": "}${sc} (${sh[0]})`));done++}catch(e){fail++;lastErr=e}pending--;drawPending();tick()});
   }
   pending=total;drawPending();tick();
   await pool(jobs,2);
-  if(nV){const vm=$("oVMode").value;const action=()=>$("vCustom").value.trim()||(custom?`${custom}; she moves naturally and looks at the camera`:pick(PACKS[P0].vid));
+  if(nV&&mode!=="revideo"){const vm=$("oVMode").value;const action=()=>$("vCustom").value.trim()||(custom?`${custom}; she moves naturally and looks at the camera`:pick(PACKS[P0].vid));
    const photoFrames=made.filter(m=>m&&m.type==="photo");
    await pool(Array.from({length:nV},(_,i)=>async()=>{try{let frame=startFrame;
      if(!frame&&vm==="saver"){const src=photoFrames[i]||await makePhoto(B,custom||ideaFor(P0,!!B.o,!!B.bg),SHOTS.friend,`${P0}: video start photo`);frame=await toData(src.blob||await (await fetch(src.url)).blob())}
