@@ -32,6 +32,8 @@ label.l{display:block;font-size:13px;font-weight:600;color:var(--mute);margin:0 
 .logo{font:400 28px "DM Serif Display",serif;letter-spacing:0}
 .logo b{color:var(--acc);font-weight:400}
 .pill{border-radius:999px;min-height:40px;font-size:14px}
+.top .pill{white-space:nowrap;padding:0 12px}.logo{white-space:nowrap}
+@media(max-width:430px){.logo{font-size:23px}.top .pill{font-size:13px;min-height:36px}.seg button{font-size:14px;padding:0 8px}}
 .pill.key{background:linear-gradient(90deg,var(--acc),var(--acc2));color:#1a0d0a}
 .nav{position:fixed;z-index:30;left:0;right:0;bottom:0;display:flex;justify-content:space-around;background:var(--s1);border-top:1px solid var(--s3);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
 .nav button{flex:1;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:var(--mute);min-height:54px}
@@ -92,6 +94,9 @@ details.more[open]{padding-bottom:16px}
 .th .x{position:absolute;top:4px;right:4px;min-height:26px;width:26px;padding:0;border-radius:50%;background:#000a;font-size:14px}
 .th[aria-pressed=true]{border-color:var(--acc)}
 .th.add{display:grid;place-items:center;border:2px dashed var(--s3);color:var(--mute);font-size:13px;text-align:center;background:none}
+.qrow{display:flex;gap:8px;overflow-x:auto;padding:2px 0 6px}
+.qrow .th{flex:none;width:64px}
+.qrow .th.add{font-size:12px}
 .drop{display:grid;place-items:center;text-align:center;gap:6px;border:2px dashed var(--s3);border-radius:var(--r);padding:26px;cursor:pointer;color:var(--mute)}
 .drop img{max-height:280px;border-radius:14px}
 .checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
@@ -134,8 +139,8 @@ a{color:var(--acc2)}
 </head>
 <body>
 <header class="top">
-  <div class="logo">Creator <b>AI</b></div>
-  <div class="row" style="gap:8px;flex-wrap:nowrap"><button class="pill" id="syncBtn" title="Sync">☁ Sync</button><button class="pill key" id="keyBtn">Set fal.ai key</button></div>
+  <div class="logo">Creator <b>AI</b> <span style="font:600 11px Manrope;color:var(--mute)">v15</span></div>
+  <div class="row" style="gap:8px;flex-wrap:nowrap"><button class="pill" id="syncBtn" title="Sync">☁ Sync</button><button class="pill key" id="keyBtn">fal.ai key</button></div>
 </header>
 
 <nav class="nav" aria-label="Main">
@@ -188,6 +193,13 @@ a{color:var(--acc2)}
      <textarea id="recNotes" placeholder="e.g. make the dress red, add sunglasses"></textarea>
    </div>
 
+   <details class="more" id="quick" open>
+     <summary>Add outfit, place or product</summary>
+     <label class="l">Outfit</label><div class="qrow" id="qOutfits"></div>
+     <label class="l" style="margin-top:8px">Place</label><div class="qrow" id="qBackgrounds"></div>
+     <label class="l" style="margin-top:8px">Product / accessory</label><div class="qrow" id="qProducts"></div>
+     <select id="qHow" style="margin-top:6px"></select>
+   </details>
    <div class="tags" id="usingTags"></div>
 
    <div class="ctr" id="ctrP"><div><b>Photos</b><span class="small" id="pPrice"></span></div><div class="st"><button data-c="photos" data-d="-1" aria-label="Fewer photos">−</button><output id="nPhotos">4</output><button data-c="photos" data-d="1" aria-label="More photos">+</button></div></div>
@@ -200,7 +212,7 @@ a{color:var(--acc2)}
        <div><label class="l" for="oEng">Photo engine</label><select id="oEng"><option value="nb3" selected>Ultra real (Nano Banana 3)</option><option value="gpt">GPT Image</option></select></div>
        <div><label class="l" for="oQual">Photo quality</label><select id="oQual"><option value="low">Saver (cheapest)</option><option value="medium">Good</option><option value="high" selected>High</option></select></div>
        <div><label class="l" for="oCam">Camera look</label><select id="oCam"></select></div>
-       <div><label class="l" for="oVMode">Video mode</label><select id="oVMode"><option value="saver" selected>Saver: animates a photo</option><option value="best">Best match: all her photos</option></select></div>
+       <div><label class="l" for="oVMode">Video mode</label><select id="oVMode"><option value="kling" selected>Real (Kling 3 Pro): best quality</option><option value="saver">Saver: cheapest</option><option value="best">Best match: all her photos</option></select></div>
        <div><label class="l" for="oVDur">Video length</label><select id="oVDur"><option value="5" selected>5 seconds</option><option value="8">8 seconds</option><option value="10">10 seconds</option></select></div>
        <div><label class="l" for="oVRes">Video sharpness</label><select id="oVRes"><option value="480P">Saver 480p</option><option value="768P" selected>Normal 768p</option><option value="1080P">HD 1080p</option></select></div>
      </div>
@@ -317,8 +329,12 @@ const IMG_PRICE={low:0.015,medium:0.03,high:0.05};
 const NB3="google/nano-banana-3/edit";const NB3_PRICE={low:0.04,medium:0.04,high:0.07};
 const imgPrice=()=>($("oEng").value==="nb3"?NB3_PRICE:IMG_PRICE)[$("oQual").value];
 const SIZE2AR={portrait_16_9:"9:16",portrait_4_3:"3:4",square_hd:"1:1",landscape_16_9:"16:9"};
-const VID_PRICE={saver:{"480P":0.025,"768P":0.04,"1080P":0.08},best:{"480P":0.05,"768P":0.08,"1080P":0.16}};
-const REAL="Unedited, unretouched real photo straight from the phone camera roll, no beauty filter, no smoothing, no AI look. Natural skin with visible pores, fine peach fuzz, slight shine on the nose and forehead, a few tiny blemishes and natural under-eye texture. Individual hair strands and flyaways. Realistic hands. Natural, slightly imperfect framing and light (not studio-perfect), realistic shadows, subtle sensor noise, true-to-life colours, everyday background details with real clutter and depth. Not CGI, not a render, not a painting, no glossy plastic skin, no oversaturated HDR glow, no cinematic colour grading.";
+const VID_PRICE={saver:{"480P":0.025,"768P":0.04,"1080P":0.08},best:{"480P":0.05,"768P":0.08,"1080P":0.16},kling:{"480P":0.112,"768P":0.112,"1080P":0.112}};
+const VID_KLING="fal-ai/kling-video/v3/pro/image-to-video";
+const KEEP="Animate this exact photo. Keep exactly the same place, background, outfit, framing and camera position as the start image for the whole video. Do not change the scene, do not move to another location, do not add new people.";
+const SUBTLE="She moves naturally and subtly to fit the photo: a small genuine smile, slight head and shoulder movement, natural blinking, hair moving softly";
+const NEG="scene change, different location, background change, outfit change, morphing, warping, flicker, distorted face, different face, extra fingers, deformed hands, extra limbs, blur, low quality, cartoon, CGI, plastic skin";
+const REAL="Unedited, unretouched real photo straight from the phone camera roll, no beauty filter, no smoothing, no AI look. Natural skin with visible pores, fine peach fuzz, slight shine on the nose and forehead, a few tiny blemishes and natural under-eye texture. Individual hair strands and flyaways. Realistic hands. Natural, slightly imperfect framing and light (not studio-perfect), realistic shadows, subtle sensor noise, true-to-life colours, everyday background details with real clutter and depth. Anatomically correct body: natural proportions, realistic legs with natural knees, calves and ankles, correct feet and toes, natural hands with five fingers and real knuckles and nails, realistic body weight, natural posture and balance, clothes and hair reacting to gravity. Face exactly like the reference images, with natural expression and real eyes (catchlights, slight asymmetry), not doll-like. Not CGI, not a render, not a painting, no glossy plastic skin, no oversaturated HDR glow, no cinematic colour grading.";
 const CAMS={
  iphone:["iPhone 17 Pro Max","shot on an iPhone 17 Pro Max main camera, 24mm, Apple natural HDR processing, crisp detail, slight phone sharpening, subtle sensor noise in shadows, authentic smartphone photo"],
  front:["iPhone front camera","shot on the iPhone 17 Pro Max front selfie camera, slight wide-angle look, arm's-length distance, natural phone HDR, authentic selfie quality"],
@@ -359,6 +375,17 @@ const PACKS={
  "Get ready":{g:"#d18aa0,#26131a",places:["a bathroom with a big mirror","a vanity table with lights","a walk-in closet"],outfits:["a silk robe","a white tank top","the outfit she is about to wear"],acts:["putting on lip gloss","curling her hair","choosing an outfit","putting on earrings","spraying perfume"],light:["vanity mirror lights","soft daylight"],vid:["GRWM: she applies lip gloss, fixes her hair and leans into the camera smiling","outfit check: she steps back, spins slowly to show the outfit and poses"]},
  Café:{g:"#9c7a5b,#1f160f",places:["a sunny café terrace in Athens","a cozy specialty coffee shop","a café by the sea in Mykonos","a Paris-style café"],outfits:["a cream knit sweater and jeans","a white linen shirt","a black turtleneck","a summer floral dress"],acts:["holding an iced latte","sipping a cappuccino","reading with a coffee","looking out of the window"],light:["warm morning light","golden hour","soft overcast light"],vid:["she sips her coffee, looks up and smiles at the camera","she laughs and covers her smile with her hand"]},
  Winter:{g:"#9fb6c9,#141b22",places:["a snowy mountain village","a ski slope","a chalet by the fireplace","a Christmas market"],outfits:["a white puffer jacket","a ski suit with goggles on her head","a long camel coat with a scarf","a chunky knit sweater"],acts:["holding hot chocolate","catching snowflakes","sitting by the fire","laughing in the snow"],light:["bright snow light","warm fire light","Christmas lights"],vid:["she catches snowflakes and laughs at the camera","she warms her hands on a cup of hot chocolate and smiles"]}};
+const STYLE_OUTFITS={
+ everyday:["light-wash jeans, a plain white t-shirt and white sneakers","a grey hoodie, black leggings and running shoes","straight jeans, a striped long-sleeve top and ballet flats","a knit cardigan over a tank top with mom jeans"],
+ modern:["wide-leg tailored trousers, a fitted ribbed top and chunky loafers","a cropped leather jacket, a white tee and straight jeans","a monochrome beige co-ord set with minimal sneakers","a satin midi skirt with an oversized knit sweater"],
+ elegant:["a tailored camel coat over a black midi dress and heels","a silk blouse tucked into high-waist wide trousers and pumps","a fitted black midi dress with pearl earrings","a cream blazer dress with nude heels"],
+ oldmoney:["a cream cashmere sweater, white straight trousers and loafers","a navy blazer, white shirt, beige chinos and pearls","a pleated tennis skirt with a cable-knit sweater over the shoulders","a beige trench coat over a striped shirt and tailored trousers"],
+ street:["baggy cargo pants, an oversized graphic hoodie, a cap and chunky sneakers","wide jeans, a cropped puffer jacket and high-top sneakers","an oversized varsity jacket, a crop top, baggy jeans and sneakers"],
+ sporty:["a matching sports bra and high-waist leggings set with running shoes","bike shorts, an oversized sweatshirt and white sneakers","a zip-up track jacket with matching joggers and sneakers","a tennis skirt, a fitted sports tank and white tennis shoes"],
+ boho:["a flowy floral maxi dress with sandals and layered gold necklaces","a white crochet top with a long tiered skirt","a linen wrap dress with woven sandals and a straw bag"],
+ minimal:["a black turtleneck, black straight trousers and white sneakers","a white shirt, beige wide trousers and simple loafers","a grey knit dress with white sneakers"],
+ glam:["a satin slip dress with strappy heels and statement earrings","a sequin mini dress with heels","a fitted black dress with a faux-fur jacket and heels"],
+ cozy:["an oversized chunky knit sweater with soft lounge pants and fluffy socks","a matching knit lounge set and slippers","a big hoodie with sweatpants and warm socks"]};
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const ls={get(k,d){try{return localStorage.getItem(k)??d}catch{return d}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -469,7 +496,7 @@ document.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>view(b.dataset.v)
 
 // ---------- key ----------
 let KEY=ls.get("falKey","");
-function keyUI(){$("keyState").innerHTML=KEY?'<span class="keyok">fal.ai key saved</span>':"No fal.ai key yet.";$("keyBtn").textContent=KEY?"Key ✓":"Set fal.ai key";if(KEY)fal.config({credentials:KEY})}
+function keyUI(){$("keyState").innerHTML=KEY?'<span class="keyok">fal.ai key saved</span>':"No fal.ai key yet.";$("keyBtn").textContent=KEY?"Key ✓":"fal.ai key";if(KEY)fal.config({credentials:KEY})}
 $("keyBtn").onclick=()=>{$("keyIn").value=KEY;$("keyDlg").showModal()};
 $("keyCancel").onclick=()=>$("keyDlg").close();
 $("keySave").onclick=()=>{KEY=$("keyIn").value.trim();ls.set("falKey",KEY);keyUI();$("keyDlg").close()};
@@ -505,9 +532,16 @@ async function drawLib(kind){lib[kind]=await allC(kind);if(!lib[kind].some(x=>x.
  $(kind).innerHTML=lib[kind].map(x=>`<div class="th" data-id="${x.id}" role="button" tabindex="0" aria-pressed="${x.id===sel[kind]}"><img src="${x.data}" alt="">${x.name?`<span style="position:absolute;left:0;right:0;bottom:0;padding:4px 6px;font-size:11px;font-weight:700;background:#000a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(x.name)}</span>`:""}<button class="x" data-id="${x.id}" aria-label="Remove">×</button></div>`).join("")+'<button class="th add">+ Add</button>';
  $(kind).querySelectorAll(".th[data-id]").forEach(f=>{const t=()=>{sel[kind]=sel[kind]===+f.dataset.id?null:+f.dataset.id;drawLib(kind)};f.onclick=t;f.onkeydown=e=>{if(e.key==="Enter")t()}});
  $(kind).querySelectorAll(".x").forEach(b=>b.onclick=async e=>{e.stopPropagation();await delRec(kind,lib[kind].find(x=>x.id==+b.dataset.id));drawLib(kind)});
- $(kind).querySelector(".add").onclick=()=>{libTarget=kind;$("libFile").click()};drawTags();if(kind==="backgrounds")drawBgPick()}
+ $(kind).querySelector(".add").onclick=()=>{libTarget=kind;$("libFile").click()};drawTags();drawQuick(kind);if(kind==="backgrounds")drawBgPick()}
 $("libFile").onchange=async e=>{let last;for(const f of e.target.files)last=await putC(libTarget,{data:await toData(f),...(libTarget==="backgrounds"?{name:$("placeName").value.trim()||null}:{})});e.target.value="";if(libTarget==="backgrounds"){$("placeName").value="";$("cpPlace").checked=false}if(last!=null)sel[libTarget]=last;drawLib(libTarget)};
 const chosen=k=>lib[k].find(x=>x.id===sel[k]);
+function drawQuick(kind){const el=$({outfits:"qOutfits",backgrounds:"qBackgrounds",products:"qProducts"}[kind]);
+ el.innerHTML=lib[kind].map(x=>`<div class="th" data-id="${x.id}" role="button" tabindex="0" aria-pressed="${x.id===sel[kind]}"><img src="${x.data}" alt="">${x.name?`<span style="position:absolute;left:0;right:0;bottom:0;padding:2px 4px;font-size:10px;font-weight:700;background:#000a;white-space:nowrap;overflow:hidden">${esc(x.name)}</span>`:""}</div>`).join("")+'<button class="th add">+ Add</button>';
+ el.querySelectorAll(".th[data-id]").forEach(f=>{const t=()=>{sel[kind]=sel[kind]===+f.dataset.id?null:+f.dataset.id;if(kind==="backgrounds"&&sel[kind])$("cpPlace").checked=false;drawLib(kind)};f.onclick=t;f.onkeydown=e=>{if(e.key==="Enter")t()}});
+ el.querySelector(".add").onclick=()=>{libTarget=kind;$("libFile").click()};
+ if(kind==="products"){$("qHow").hidden=!chosen("products")}}
+$("qHow").innerHTML=$("prodHow").innerHTML;$("qHow").onchange=e=>{$("prodHow").value=e.target.value;ls.set("prodHow",e.target.value)};
+$("prodHow").addEventListener("change",e=>{$("qHow").value=e.target.value});
 
 // ---------- create: packs, styles, shots ----------
 let pack=ls.get("pack","Lifestyle"),style="auto",shot="auto",mode="content",like=null,startFrame=null,recImg=null;
@@ -555,7 +589,7 @@ function drawTags(){const t=[];const o=chosen("outfits"),bg=chosen("backgrounds"
  $("usingTags").innerHTML=t.map((x,i)=>`<span class="tag"><img src="${x[1]}" alt="">${x[0]}<button data-i="${i}" aria-label="Remove">×</button></span>`).join("");
  $("usingTags").querySelectorAll("button").forEach(b=>b.onclick=t[+b.dataset.i][2])}
 function cost(){const q=imgPrice(),vm=$("oVMode").value,vr=VID_PRICE[vm][$("oVRes").value],vd=+$("oVDur").value;
- const extraStarts=vm==="saver"&&!startFrame?Math.max(0,cnt.videos-cnt.photos):0;
+ const extraStarts=vm!=="best"&&!startFrame?Math.max(0,cnt.videos-cnt.photos):0;
  const total=cnt.photos*q+cnt.videos*vd*vr+extraStarts*q;
  $("pPrice").textContent=` about $${q.toFixed(3).replace(/0$/,"")} each`;$("vPrice").textContent=` about $${(vd*vr).toFixed(2)} each`;
  let tot=total;if(mode==="recreate")tot=cnt.photos*q;if(mode==="revideo"){const n=Math.max(1,cnt.videos);tot=n*Math.min(10,Math.round(recVidDur||5))*VID_PRICE.best[$("oVRes").value]}
@@ -582,7 +616,7 @@ async function baseRefs(){const urls=[];for(const r of refs)urls.push(await uplo
  return{urls,n,o,bg,extra,head:`Images 1 to ${n} all show the same person, ${who()}. Create a new photo of exactly this person: keep her face, facial features, skin, body, hair colour and hairstyle identical to those images. ${$("cDesc").value.trim()}${extra}`}}
 const locFor=p=>{const l=(C().loc||"").trim();return l&&p!=="Travel"?l:""};
 function ideaFor(p,hasOutfit,hasBg){const P=PACKS[p];const st=STYLES[style][1];const L=locFor(p);const place=pick(P.places)+(L?` in ${L}`:"");
- const parts=[pick(P.acts)+(hasBg?"":`, at ${place}`)];if(!hasOutfit)parts.push(`wearing ${pick(P.outfits)}`);if(st&&!hasOutfit)parts.push(st);parts.push(pick(P.light));
+ const parts=[pick(P.acts)+(hasBg?"":/^(next to|in|on|at|by|under|inside)\b/i.test(place)?`, ${place}`:`, at ${place}`)];if(!hasOutfit){if(style!=="auto"&&STYLE_OUTFITS[style])parts.push(`wearing ${pick(STYLE_OUTFITS[style])} (one coherent ${STYLES[style][0].toLowerCase()} outfit from head to toe, nothing else mixed in)`);else parts.push(`wearing ${pick(P.outfits)}`)}parts.push(pick(P.light));
  return parts.join(", ")}
 function shotFor(){const k=shot==="auto"?pick(Object.keys(SHOTS).filter(x=>x!=="auto")):shot;return SHOTS[k]}
 const fullPrompt=(head,scene,shotTxt)=>`${head} SCENE (follow exactly, this decides the location): ${scene}. Do not change the location to anywhere else.${shotTxt?" Photo type: "+shotTxt+".":""} ${styleNow()} Single photo, one person, no text, no watermark, no collage.`;
@@ -596,8 +630,10 @@ async function makePhoto(B,scene,shotArr,label){const prompt=B.recreate?`${B.hea
  const im=res.data?.images?.[0];if(!im)throw new Error("No image came back");return save("photo",im.url,label,{pack:mode==="content"&&!/^Inspired/.test(label)?label.split(":")[0]:null})}
 
 async function makeVideo(frameData,action,B){const vm=$("oVMode").value;let model,input;
- const look="Filmed handheld on an iPhone 17 Pro Max, vertical social video, realistic natural motion, real skin texture, real-life footage look, not CGI.";
- if(vm==="saver"){model=VID_CHEAP;input={prompt:`The woman in the image is ${who()}. Keep her face, hair, body and features exactly the same throughout. ${action}. ${look}`,prompt_expansion_mode:"balanced",image_url:await upload(frameData),duration:+$("oVDur").value,resolution:$("oVRes").value,enable_safety_checker:true}}
+ const look="Filmed handheld on an iPhone 17 Pro Max, real-life footage. Natural human motion with real weight and momentum, realistic physics for hair and clothes, natural blinking and micro-expressions, consistent face and body proportions in every frame, hands and legs stay anatomically correct, no morphing, no warping, no flicker, not CGI, not animated.";
+ if(vm==="kling"){model=VID_KLING;const r0=refs.slice(0,4);input={start_image_url:await upload(frameData),prompt:`${KEEP} The woman is ${who()} (@Element1); keep her face and body exactly the same. ${action}. ${look}`,duration:String(+$("oVDur").value),generate_audio:false,negative_prompt:NEG,cfg_scale:0.6,enable_safety_checker:true};
+  if(r0.length){input.elements=[{frontal_image_url:await upload(r0[0].data),reference_image_urls:await Promise.all(r0.slice(1).map(x=>upload(x.data)))}]}}
+ else if(vm==="saver"){model=VID_CHEAP;input={prompt:`${KEEP} The woman in the image is ${who()}. Keep her face, hair, body and features exactly the same throughout. ${action}. ${look}`,prompt_expansion_mode:"disabled",image_url:await upload(frameData),duration:+$("oVDur").value,resolution:$("oVRes").value,enable_safety_checker:true}}
  else{const urls=B.urls.slice(0,10);model=VID_BEST;input={prompt:`${who()} is the woman shown in ${Array.from({length:Math.min(B.n,10)},(_,i)=>"Image "+(i+1)).join(", ")}. Keep her face, hair and features exactly the same throughout. ${$("cDesc").value.trim()} ${action}. ${look}`,prompt_expansion_mode:"balanced",reference_image_urls:urls,duration:+$("oVDur").value,resolution:$("oVRes").value,aspect_ratio:{"portrait_16_9":"9:16","portrait_4_3":"3:4","square_hd":"1:1","landscape_16_9":"16:9"}[$("oSize").value],enable_safety_checker:true};if(frameData)input.image_url=await upload(frameData)}
  const res=await fal.subscribe(model,{input,pollInterval:5000});const v=res.data?.video?.url;if(!v)throw new Error("No video came back");return save("video",v,action,{pack:mode==="content"?pack:null})}
 
@@ -620,7 +656,7 @@ $("goBtn").onclick=async()=>{
     const notes=$("recNotes").value.trim();
     return`${notes?`CHANGES REQUESTED (most important, apply exactly even if ${ref} shows something else): ${notes}. `:""}${ref} is only an inspiration ${isV?"video":"photo"}. Copy from it: ${yes.length?yes.join(", "):"only the general mood"}. ${no.join(" ")} Her face, skin, hair and body must come only from Images 1 to ${B.n}, never from anyone in ${ref}.`};
   if(mode==="revideo"){say("Uploading the video…");const vurl=await fal.storage.upload(recVid);const notes=$("recNotes").value.trim();
-   const look="Filmed handheld on an iPhone 17 Pro Max, realistic natural motion, real skin texture, real-life footage look, not CGI.";
+   const look="Filmed handheld on an iPhone 17 Pro Max, real-life footage. Natural human motion with real weight and momentum, realistic physics for hair and clothes, natural blinking and micro-expressions, consistent face and body proportions in every frame, hands and legs stay anatomically correct, no morphing, no warping, no flicker, not CGI, not animated.";
    const urls=B.urls.slice(0,11);const input={prompt:`${who()} is the woman shown in Images 1 to ${Math.min(B.n,11)}. Keep her face, hair and body exactly the same throughout. ${$("cDesc").value.trim()}${B.extra} ${rules(1,"Video")} ${look}`,
     prompt_expansion_mode:"balanced",reference_image_urls:urls,reference_video_urls:[vurl],duration:Math.max(2,Math.min(10,Math.round(recVidDur||5))),resolution:$("oVRes").value,aspect_ratio:SIZE2AR[$("oSize").value]||"9:16",enable_safety_checker:true};
    jobs=Array.from({length:nV},()=>async()=>{try{const res=await fal.subscribe(VID_BEST,{input,pollInterval:5000});const v=res.data?.video?.url;if(!v)throw new Error("No video came back");made.push(await save("video",v,"Inspired video"+(notes?": "+notes:"")));done++}catch(e){fail++;lastErr=e}pending--;drawPending();tick()});
@@ -634,10 +670,10 @@ $("goBtn").onclick=async()=>{
   }
   pending=total;drawPending();tick();
   await pool(jobs,2);
-  if(nV&&mode!=="revideo"){const vm=$("oVMode").value;const action=()=>$("vCustom").value.trim()||(custom?`${custom}; she moves naturally and looks at the camera`:pick(PACKS[P0].vid));
+  if(nV&&mode!=="revideo"){const vm=$("oVMode").value;const action=()=>$("vCustom").value.trim()||(vm==="best"&&!startFrame?(custom?`${custom}; she moves naturally and looks at the camera`:pick(PACKS[P0].vid)):SUBTLE);
    const photoFrames=made.filter(m=>m&&m.type==="photo");
    await pool(Array.from({length:nV},(_,i)=>async()=>{try{let frame=startFrame;
-     if(!frame&&vm==="saver"){const src=photoFrames[i]||await makePhoto(B,custom||ideaFor(P0,!!B.o,!!B.bg),SHOTS.friend,`${P0}: video start photo`);frame=await toData(src.blob||await (await fetch(src.url)).blob())}
+     if(!frame&&vm!=="best"){const src=photoFrames[i]||await makePhoto(B,custom||ideaFor(P0,!!B.o,!!B.bg),SHOTS.friend,`${P0}: video start photo`);frame=await toData(src.blob||await (await fetch(src.url)).blob())}
      await makeVideo(frame,action(),B);done++}catch(e){fail++;lastErr=e}pending--;drawPending();tick()}),2)}
   pending=0;drawPending();if(like){like=null;drawTags()}
   if(!done)say(lastErr?errText(lastErr):"Nothing came back. Try again.",true);else say(`Done: ${done} new in your gallery${fail?`, ${fail} failed (${errText(lastErr)})`:""}. Tap one to see it big.`,false);
@@ -673,7 +709,9 @@ $("lbVid").onclick=async()=>{startFrame=await dataOf(lbList[lbI]);closeLb();setM
 $("lbDel").onclick=async()=>{const b=$("lbDel");if(b.textContent==="Delete"){b.textContent="Tap again to delete";setTimeout(()=>{b.textContent="Delete"},3000);return}
  const it=lbList[lbI];await delRec("gallery",it);lbList.splice(lbI,1);if(lbI>=lbList.length)lbI=lbList.length-1;await drawGal();lbList.length?drawLb():closeLb()};
 
-keyUI();drawPacks();cost();locLine();loadRefs().then(drawChars);drawGal();drawLib("outfits");drawLib("backgrounds");drawLib("products");$("prodHow").value=ls.get("prodHow","wearing exactly this product");if(!$("prodHow").value)$("prodHow").selectedIndex=0;$("prodHow").onchange=e=>ls.set("prodHow",e.target.value);if(GH&&GHREPO){setSync("☁ Synced");scheduleSync(500)}
+const APPV="v15";
+if(location.protocol.startsWith("http")){const chk=async()=>{try{const t=await (await fetch(location.pathname+"?t="+Date.now(),{cache:"no-store"})).text();const m=t.match(/const APPV="(v\d+)"/);if(m&&m[1]!==APPV&&!document.getElementById("upd")){document.body.insertAdjacentHTML("beforeend",`<button id="upd" style="position:fixed;z-index:60;left:50%;transform:translateX(-50%);top:calc(64px + env(safe-area-inset-top));background:var(--acc);color:#1a0d0a;border-radius:999px;font-weight:800;box-shadow:0 6px 20px #000a">New version ready: tap to update</button>`);$("upd").onclick=()=>location.reload()}}catch{}};chk();setInterval(chk,300000);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")chk()})}
+keyUI();drawPacks();cost();locLine();loadRefs().then(drawChars);drawGal();drawLib("outfits");drawLib("backgrounds");drawLib("products");$("prodHow").value=ls.get("prodHow","wearing exactly this product");if(!$("prodHow").value)$("prodHow").selectedIndex=0;$("prodHow").onchange=e=>ls.set("prodHow",e.target.value);$("qHow").value=$("prodHow").value;if(GH&&GHREPO){setSync("☁ Synced");scheduleSync(500)}
 }
 </script>
 </body>
