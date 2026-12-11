@@ -184,6 +184,7 @@ a{color:var(--acc2)}
        <label><input type="checkbox" id="cpOutfit" checked>Outfit</label>
        <label><input type="checkbox" id="cpPlace" checked>Place / background</label>
        <label><input type="checkbox" id="cpLight" checked><span id="lbLight">Light and camera angle</span></label>
+       <label id="soundBox" style="display:none"><input type="checkbox" id="recSound" checked><span>Keep the music / sound</span></label>
      </div>
      <h3>Background</h3>
      <div class="chips" id="bgPick"></div>
@@ -322,6 +323,8 @@ import { fal } from "https://cdn.jsdelivr.net/npm/@fal-ai/client@1.11.0/+esm";
 const $=id=>document.getElementById(id);
 const IMG_MODEL="openai/gpt-image-2.5/sunburst/edit";
 const VID_BEST="minimax/h3-max/reference-to-video";
+const VID_MOTION="fal-ai/kling-video/v3/pro/motion-control",MOTION_PRICE=0.168;
+async function firstFrame(file){try{const v=document.createElement("video");v.muted=true;v.playsInline=true;v.preload="auto";v.src=URL.createObjectURL(file);await new Promise((ok,no)=>{v.onloadeddata=ok;v.onerror=no;setTimeout(no,15000)});v.currentTime=Math.min(0.1,(v.duration||1)/10);await new Promise(ok=>{v.onseeked=ok;setTimeout(ok,3000)});const c=document.createElement("canvas");c.width=v.videoWidth;c.height=v.videoHeight;c.getContext("2d").drawImage(v,0,0);return c.toDataURL("image/jpeg",0.92)}catch{return null}}
 const VID_CHEAP="minimax/h3-max-turbo/image-to-video";
 const VISION="openrouter/router/vision";
 const VISION_MODELS=["~google/gemini-hydrogen-latest","google/gemini-4-hydrogen","openai/gpt-6.2-sol","qwen/qwen4-35b-a3b"];
@@ -555,17 +558,17 @@ chipRow($("shots"),SHOTS,()=>shot,v=>shot=v);
 $("oCam").innerHTML=Object.entries(CAMS).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join("");$("oCam").value=ls.get("cCam","iphone");$("oCam").onchange=e=>ls.set("cCam",e.target.value);
 function setMode(m){mode=m;$("mContent").setAttribute("aria-pressed",m==="content");$("mRecreate").setAttribute("aria-pressed",m==="recreate");$("mRevideo").setAttribute("aria-pressed",m==="revideo");
  const rv=m==="revideo";$("contentBox").hidden=m!=="content";$("recreateBox").hidden=m==="content";
- $("recTitle").textContent=rv?"Upload any video for inspiration (2–15 seconds)":"Upload any photo for inspiration";
+ $("recTitle").textContent=rv?"Upload any video for inspiration (2–30 seconds)":"Upload any photo for inspiration";
  $("recHint").textContent=rv?(recVid?"Tap to change the video":"Tap to upload a video (a dance, a trend, a walk you like)"):(recImg?"Tap to change the photo":"Tap to upload a photo (a pose, an outfit or a place you like)");
  $("recImg").hidden=rv||!recImg;$("recVid").hidden=!rv||!recVid;
- $("lbPose").textContent=rv?"Moves / dance":"Pose";$("lbLight").textContent=rv?"Camera movement":"Light and camera angle";
- $("recAbout").textContent=rv?"The app makes a brand-new video of your character inspired by it.":"The app makes a brand-new photo of your character inspired by it.";
+ $("lbPose").textContent="Pose";$("cpPose").parentElement.style.display=rv?"none":"";$("soundBox").style.display=rv?"":"none";$("lbLight").textContent=rv?"Light and colours":"Light and camera angle";
+ $("recAbout").textContent=rv?"Your selected character does the same moves as the person in the video. Her face and body come only from her own photos: first the app makes her start photo, then it moves her exactly like the video.":"The app makes a brand-new photo of your character inspired by it.";
  $("ctrP").hidden=rv;drawBgPick();cost()}
 $("mContent").onclick=()=>setMode("content");$("mRecreate").onclick=()=>setMode("recreate");$("mRevideo").onclick=()=>setMode("revideo");
 let recVid=null,recVidDur=0;
 $("recVFile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;const url=URL.createObjectURL(f);
  const d=await new Promise(res=>{const v=document.createElement("video");v.preload="metadata";v.onloadedmetadata=()=>res(v.duration);v.onerror=()=>res(0);v.src=url});
- if(d&&(d<2||d>15.5)){say(`This video is ${d.toFixed(0)} seconds. Please use a clip between 2 and 15 seconds (trim it on your phone first).`,true);return}
+ if(d&&(d<2||d>30.5)){say(`This video is ${d.toFixed(0)} seconds. Please use a clip between 2 and 30 seconds (trim it on your phone first).`,true);return}
  recVid=f;recVidDur=d||5;$("recVid").src=url;$("recVid").hidden=false;$("recHint").textContent="Tap to change the video";say("");cost()};
 function drawBgPick(){const bg=chosen("backgrounds");const fromRef=$("cpPlace").checked&&!bg;const what=mode==="revideo"?"video":"photo";
  const opts=[["ref",`From the ${what}`,fromRef],["new","A new place",!fromRef&&!bg],...lib.backgrounds.map(x=>[String(x.id),x.name||"My place",bg&&bg.id===x.id]),["up","+ Upload my background",false]];
@@ -592,7 +595,7 @@ function cost(){const q=imgPrice(),vm=$("oVMode").value,vr=VID_PRICE[vm][$("oVRe
  const extraStarts=vm!=="best"&&!startFrame?Math.max(0,cnt.videos-cnt.photos):0;
  const total=cnt.photos*q+cnt.videos*vd*vr+extraStarts*q;
  $("pPrice").textContent=` about $${q.toFixed(3).replace(/0$/,"")} each`;$("vPrice").textContent=` about $${(vd*vr).toFixed(2)} each`;
- let tot=total;if(mode==="recreate")tot=cnt.photos*q;if(mode==="revideo"){const n=Math.max(1,cnt.videos);tot=n*Math.min(10,Math.round(recVidDur||5))*VID_PRICE.best[$("oVRes").value]}
+ let tot=total;if(mode==="recreate")tot=cnt.photos*q;if(mode==="revideo"){const n=Math.max(1,cnt.videos);tot=n*(Math.min(30,Math.round(recVidDur||5))*MOTION_PRICE+q)}
  $("goCost").textContent="≈ $"+tot.toFixed(2);$("vidCtr").hidden=mode==="recreate"}
 $("oEng").value=ls.get("oEng","nb3");$("oEng").addEventListener("change",e=>ls.set("oEng",e.target.value));
 ["oQual","oVMode","oVRes","oVDur","oEng"].forEach(i=>$(i).onchange=cost);
@@ -656,11 +659,19 @@ $("goBtn").onclick=async()=>{
     const notes=$("recNotes").value.trim();
     return`${notes?`CHANGES REQUESTED (most important, apply exactly even if ${ref} shows something else): ${notes}. `:""}${ref} is only an inspiration ${isV?"video":"photo"}. Copy from it: ${yes.length?yes.join(", "):"only the general mood"}. ${no.join(" ")} Her face, skin, hair and body must come only from Images 1 to ${B.n}, never from anyone in ${ref}.`};
   if(mode==="revideo"){say("Uploading the video…");const vurl=await fal.storage.upload(recVid);const notes=$("recNotes").value.trim();
-   const look="Filmed handheld on an iPhone 17 Pro Max, real-life footage. Natural human motion with real weight and momentum, realistic physics for hair and clothes, natural blinking and micro-expressions, consistent face and body proportions in every frame, hands and legs stay anatomically correct, no morphing, no warping, no flicker, not CGI, not animated.";
-   const urls=B.urls.slice(0,11);const input={prompt:`${who()} is the woman shown in Images 1 to ${Math.min(B.n,11)}. Keep her face, hair and body exactly the same throughout. ${$("cDesc").value.trim()}${B.extra} ${rules(1,"Video")} ${look}`,
-    prompt_expansion_mode:"balanced",reference_image_urls:urls,reference_video_urls:[vurl],duration:Math.max(2,Math.min(10,Math.round(recVidDur||5))),resolution:$("oVRes").value,aspect_ratio:SIZE2AR[$("oSize").value]||"9:16",enable_safety_checker:true};
-   jobs=Array.from({length:nV},()=>async()=>{try{const res=await fal.subscribe(VID_BEST,{input,pollInterval:5000});const v=res.data?.video?.url;if(!v)throw new Error("No video came back");made.push(await save("video",v,"Inspired video"+(notes?": "+notes:"")));done++}catch(e){fail++;lastErr=e}pending--;drawPending();tick()});
-   pending=total;drawPending();tick();await pool(jobs,2);jobs=[]}
+   const frame=await firstFrame(recVid);if(!frame)throw new Error("Could not read the first frame of this video. Try another clip (MP4 or MOV).");
+   const R=B.urls.length+1;const fUrl=await upload(frame);const ref=`Image ${R}`;const yes=["the exact same pose and body position","the framing and distance from the camera"],no=[];
+   if(B.o)no.push(`Do NOT copy the outfit from ${ref}; she wears the outfit from her outfit image.`);else if($("cpOutfit").checked)yes.push("the outfit");else no.push(`Do NOT copy the outfit from ${ref}; dress her in a different outfit that suits the scene.`);
+   if(B.bg)no.push(`Do NOT use the place or background from ${ref} at all; use only her own place image.`);else if($("cpPlace").checked)yes.push("the place and background");else no.push(`Do NOT use the place or background from ${ref} at all; put her in a completely different place${locFor("x")?" in "+locFor("x"):""}.`);
+   if($("cpLight").checked)yes.push("the lighting and colours");
+   const head=`${B.head} ${notes?`CHANGES REQUESTED (most important, apply exactly even if ${ref} shows something else): ${notes}. `:""}${ref} is a frame from a video of a DIFFERENT person. Replace that person completely with ${who()}. Copy from ${ref}: ${yes.join(", ")}. ${no.join(" ")} Her face, skin, hair and body must come only from Images 1 to ${B.n}; nothing of the face, hair or body of the person in ${ref} may remain.`;
+   const dur=Math.max(2,Math.min(30,Math.round(recVidDur||5)));
+   jobs=Array.from({length:nV},()=>async()=>{try{say("Making her start photo…");const start=await makePhoto({...B,urls:[...B.urls,fUrl],head,recreate:true},"",null,"Start photo"+(notes?": "+notes:""));
+     const r0=refs.slice(0,4);const els=[{frontal_image_url:await upload(r0[0].data),reference_image_urls:await Promise.all(r0.slice(1).map(r=>upload(r.data)))}];if(!els[0].reference_image_urls.length)els[0].reference_image_urls=[els[0].frontal_image_url];
+     say("Moving her like the video… this takes a few minutes.");
+     const res=await fal.subscribe(VID_MOTION,{input:{image_url:start.url,video_url:vurl,character_orientation:"video",keep_original_sound:$("recSound").checked,elements:els,prompt:`The person is ${who()} (@Element1), exactly as in the image: keep her face, hair, skin and body identical in every frame. She copies only the movements of the person in the video; never show the face or body of the person from the video. Keep her outfit and the background from the image. Real iPhone footage, natural motion, no morphing, no flicker.`,enable_safety_checker:true},pollInterval:5000});
+     const v=res.data?.video?.url;if(!v)throw new Error("No video came back");made.push(await save("video",v,"Her in a video"+(notes?": "+notes:"")));done++}catch(e){fail++;lastErr=e}pending--;drawPending();tick()});
+   pending=total;drawPending();tick();await pool(jobs,1);jobs=[]}
   else if(mode==="recreate"){B.urls.push(await upload(recImg));const R=B.urls.length;
    const head=`${B.head} ${rules(R,"Image")}`;
    const notes=$("recNotes").value.trim();
@@ -709,7 +720,7 @@ $("lbVid").onclick=async()=>{startFrame=await dataOf(lbList[lbI]);closeLb();setM
 $("lbDel").onclick=async()=>{const b=$("lbDel");if(b.textContent==="Delete"){b.textContent="Tap again to delete";setTimeout(()=>{b.textContent="Delete"},3000);return}
  const it=lbList[lbI];await delRec("gallery",it);lbList.splice(lbI,1);if(lbI>=lbList.length)lbI=lbList.length-1;await drawGal();lbList.length?drawLb():closeLb()};
 
-const APPV="v16";
+const APPV="v17";
 if(location.protocol.startsWith("http")){const chk=async()=>{try{const t=await (await fetch(location.pathname+"?t="+Date.now(),{cache:"no-store"})).text();const m=t.match(/const APPV="(v\d+)"/);if(m&&m[1]!==APPV&&!document.getElementById("upd")){document.body.insertAdjacentHTML("beforeend",`<button id="upd" style="position:fixed;z-index:60;left:50%;transform:translateX(-50%);top:calc(64px + env(safe-area-inset-top));background:var(--acc);color:#1a0d0a;border-radius:999px;font-weight:800;box-shadow:0 6px 20px #000a">New version ready: tap to update</button>`);$("upd").onclick=()=>location.reload()}}catch{}};chk();setInterval(chk,300000);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")chk()})}
 keyUI();drawPacks();cost();locLine();loadRefs().then(drawChars);drawGal();drawLib("outfits");drawLib("backgrounds");drawLib("products");$("prodHow").value=ls.get("prodHow","wearing exactly this product");if(!$("prodHow").value)$("prodHow").selectedIndex=0;$("prodHow").onchange=e=>ls.set("prodHow",e.target.value);$("qHow").value=$("prodHow").value;if(GH&&GHREPO){setSync("☁ Synced");scheduleSync(500)}
 }
