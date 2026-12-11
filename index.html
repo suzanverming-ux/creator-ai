@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Creator AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a creator's studio app, dark and calm, the photos are the colour.
+   IDEA: a phone camera roll crossed with a fashion shoot call sheet.
+   PICTURE: pack cards that turn into her own latest photos; results grid fills live.
+   COLOUR and TYPE: near-black ground, warm ivory text, coral accent; DM Serif Display logo + Manrope UI.
+   LAYOUT: desktop sidebar + two columns; phone single column with bottom nav and sticky Generate. */
+:root{color-scheme:dark;--bg:#111013;--s1:#1b191e;--s2:#252229;--s3:#302c35;--ink:#f5efe8;--mute:#a39b94;--acc:#ff6b57;--acc2:#ff8f6b;--ok:#5fcf8a;--r:20px}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif}
+body{overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+h1,h2,h3{margin:0;font-weight:800;letter-spacing:-.01em}
+h2{font-size:22px}h3{font-size:15px;color:var(--mute);font-weight:600;margin:22px 0 10px}
+button{font:600 15px Manrope,sans-serif;color:var(--ink);background:var(--s2);border:0;border-radius:14px;min-height:44px;padding:0 16px;cursor:pointer}
+button:hover{background:var(--s3)}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,.pack:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input,textarea,select{width:100%;font:16px Manrope,sans-serif;color:var(--ink);background:var(--s2);border:1px solid transparent;border-radius:14px;padding:12px 14px}
+textarea{min-height:90px;resize:vertical}
+select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--mute) 50%),linear-gradient(135deg,var(--mute) 50%,transparent 50%);background-position:calc(100% - 18px) 52%,calc(100% - 13px) 52%;background-size:5px 5px;background-repeat:no-repeat;padding-right:34px}
+label.l{display:block;font-size:13px;font-weight:600;color:var(--mute);margin:0 0 6px}
+.small{font-size:13px;color:var(--mute)}
+.card{background:var(--s1);border-radius:var(--r);padding:18px}
+/* shell */
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(10px + env(safe-area-inset-top)) max(4vw,16px) 10px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(12px)}
+.logo{font:400 28px "DM Serif Display",serif;letter-spacing:0}
+.logo b{color:var(--acc);font-weight:400}
+.pill{border-radius:999px;min-height:40px;font-size:14px}
+.pill.key{background:linear-gradient(90deg,var(--acc),var(--acc2));color:#1a0d0a}
+.nav{position:fixed;z-index:30;left:0;right:0;bottom:0;display:flex;justify-content:space-around;background:var(--s1);border-top:1px solid var(--s3);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+.nav button{flex:1;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:var(--mute);min-height:54px}
+.nav button svg{width:24px;height:24px}
+.nav button[aria-current=page]{color:var(--ink)}
+.nav button[aria-current=page] svg{color:var(--acc)}
+main{padding:8px max(4vw,16px) 24px;max-width:1320px;margin:0 auto}
+.view[hidden]{display:none}
+@media(min-width:900px){
+ body{padding-bottom:0;padding-left:96px}
+ .nav{top:0;right:auto;width:96px;flex-direction:column;justify-content:flex-start;gap:8px;padding:90px 8px 8px;border-top:0;border-right:1px solid var(--s3)}
+ .nav button{flex:none}
+ .create{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
+ .create .results{position:sticky;top:76px}
+}
+/* segmented & chips */
+.seg{display:flex;background:var(--s1);border-radius:16px;padding:4px;gap:4px;margin:6px 0 16px}
+.seg button{flex:1;background:none;border-radius:12px;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--s3);color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:38px;border-radius:999px;padding:0 14px;font-size:14px;background:var(--s2)}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+/* packs */
+.packs{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px;scrollbar-width:thin}
+.pack{flex:none;width:132px;aspect-ratio:3/4;border-radius:18px;position:relative;overflow:hidden;scroll-snap-align:start;cursor:pointer;border:3px solid transparent;background:var(--s2)}
+.pack img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pack .g{position:absolute;inset:0}
+.pack span{position:absolute;left:10px;bottom:9px;right:8px;font-weight:800;font-size:16px;text-shadow:0 1px 8px #000a}
+.pack::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 50%,#0009)}
+.pack span{z-index:1}
+.pack[aria-pressed=true]{border-color:var(--ink)}
+.pack[aria-pressed=true] i{position:absolute;z-index:2;top:8px;right:8px;width:24px;height:24px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-style:normal;font-size:14px;font-weight:800}
+/* counters */
+.ctr{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--s1);border-radius:var(--r);padding:14px 16px;margin-top:10px}
+.ctr b{font-size:19px;display:block}
+.ctr .st{display:flex;align-items:center;gap:10px}
+.ctr .st button{width:48px;height:48px;border-radius:50%;padding:0;font-size:24px;line-height:1}
+.ctr output{min-width:30px;text-align:center;font-size:22px;font-weight:800}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+details.more{margin-top:12px;background:var(--s1);border-radius:var(--r);padding:4px 16px}
+details.more summary{cursor:pointer;min-height:48px;display:flex;align-items:center;font-weight:700}
+details.more[open]{padding-bottom:16px}
+.go{position:sticky;bottom:calc(76px + env(safe-area-inset-bottom));z-index:15;margin-top:16px}
+@media(min-width:900px){.go{bottom:16px}}
+.go button{width:100%;min-height:60px;border-radius:999px;background:var(--ink);color:#111;font-size:18px;font-weight:800;box-shadow:0 8px 30px #000a;display:flex;align-items:center;justify-content:center;gap:12px}
+.go button:disabled{opacity:.6;cursor:wait}
+.go button .c{border-left:1px solid #0003;padding-left:12px}
+.status{margin-top:10px;font-size:14px;color:var(--mute);min-height:20px;text-align:center}
+.status.err{color:#ff8a7a}
+.tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.tag{display:flex;align-items:center;gap:8px;background:var(--s2);border-radius:999px;padding:4px 6px 4px 4px;font-size:13px}
+.tag img{width:30px;height:30px;border-radius:50%;object-fit:cover}
+.tag button{min-height:28px;width:28px;padding:0;border-radius:50%;background:var(--s3)}
+/* thumbs */
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.th{position:relative;aspect-ratio:3/4;border-radius:14px;overflow:hidden;background:var(--s2);border:3px solid transparent;cursor:pointer}
+.th img{width:100%;height:100%;object-fit:cover}
+.th .x{position:absolute;top:4px;right:4px;min-height:26px;width:26px;padding:0;border-radius:50%;background:#000a;font-size:14px}
+.th[aria-pressed=true]{border-color:var(--acc)}
+.th.add{display:grid;place-items:center;border:2px dashed var(--s3);color:var(--mute);font-size:13px;text-align:center;background:none}
+.drop{display:grid;place-items:center;text-align:center;gap:6px;border:2px dashed var(--s3);border-radius:var(--r);padding:26px;cursor:pointer;color:var(--mute)}
+.drop img{max-height:280px;border-radius:14px}
+.checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+.checks label{display:flex;gap:10px;align-items:center;background:var(--s2);border-radius:14px;padding:12px;cursor:pointer;font-weight:600;font-size:14px}
+.checks input{width:20px;height:20px;accent-color:var(--acc)}
+/* gallery */
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.results .gal{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}
+.gi{position:relative;aspect-ratio:3/4;border-radius:14px;overflow:hidden;background:var(--s2);cursor:pointer;border:0;padding:0}
+.gi img,.gi video{width:100%;height:100%;object-fit:cover;display:block}
+.gi .badge{position:absolute;top:6px;left:6px;background:#000a;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:700}
+.gi.wait{background:linear-gradient(100deg,var(--s2) 30%,var(--s3) 50%,var(--s2) 70%);background-size:300% 100%;display:grid;place-items:center;color:var(--mute);font-size:12px;cursor:default}
+@media(prefers-reduced-motion:no-preference){.gi.wait{animation:sh 1.4s linear infinite}@keyframes sh{to{background-position:-150% 0}}}
+.empty{border:2px dashed var(--s3);border-radius:var(--r);padding:30px;text-align:center;color:var(--mute)}
+/* lightbox */
+.lb{position:fixed;inset:0;z-index:50;background:#000e;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.lb[hidden]{display:none}
+.lb .bar{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;gap:8px}
+.lb .stage{position:relative;display:grid;place-items:center;padding:0 8px;min-height:0;overflow:hidden}
+.lb .stage img,.lb .stage video{max-width:100%;max-height:calc(100dvh - 200px);border-radius:12px;object-fit:contain}
+.lb .nx{position:absolute;top:50%;transform:translateY(-50%);width:48px;height:48px;border-radius:50%;padding:0;background:#fff2;font-size:22px}
+.lb .prev{left:10px}.lb .next{right:10px}
+.lb .acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:12px}
+.lb .acts button{background:#fff1}
+.lb .acts .main{background:var(--ink);color:#111}
+.lb .cap{font-size:13px;color:var(--mute);text-align:center;padding:0 16px;max-width:760px;margin:0 auto}
+dialog{border:0;border-radius:22px;background:var(--s1);color:var(--ink);width:min(520px,92vw);padding:22px}
+dialog::backdrop{background:#000b}
+a{color:var(--acc2)}
+.chars{display:flex;gap:14px;overflow-x:auto;padding:4px 2px 8px}
+.av{flex:none;display:flex;flex-direction:column;align-items:center;gap:6px;background:none;padding:0;width:72px;min-height:0;font-size:12px;font-weight:600;color:var(--mute)}
+.av:hover{background:none}
+.av .ring{width:64px;height:64px;border-radius:50%;overflow:hidden;border:3px solid transparent;background:var(--s2);display:grid;place-items:center;font-size:26px;color:var(--mute)}
+.av .ring img{width:100%;height:100%;object-fit:cover}
+.av[aria-pressed=true]{color:var(--ink)}.av[aria-pressed=true] .ring{border-color:var(--ink)}
+.av span{max-width:72px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.keyok{color:var(--ok);font-weight:700}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="logo">Creator <b>AI</b></div>
+  <div class="row" style="gap:8px;flex-wrap:nowrap"><button class="pill" id="syncBtn" title="Sync">☁ Sync</button><button class="pill key" id="keyBtn">Set fal.ai key</button></div>
+</header>
+
+<nav class="nav" aria-label="Main">
+  <button data-v="create" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3l2.2 5.3L20 9.2l-4.4 3.9 1.3 5.7L12 15.9 7.1 18.8l1.3-5.7L4 9.2l5.8-.9z"/></svg>Create</button>
+  <button data-v="gallery"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7.5" height="9" rx="2"/><rect x="13.5" y="3" width="7.5" height="5" rx="2"/><rect x="3" y="15" width="7.5" height="6" rx="2"/><rect x="13.5" y="11" width="7.5" height="10" rx="2"/></svg>Gallery</button>
+  <button data-v="character"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Characters</button>
+</nav>
+
+<main>
+<!-- ================= CREATE ================= -->
+<section class="view" id="v-create">
+ <div class="create">
+  <div>
+   <div class="chars" id="charsC"></div>
+   <div class="seg" role="group" aria-label="Mode">
+     <button id="mContent" aria-pressed="true">Content</button>
+     <button id="mRecreate" aria-pressed="false">Put her in a photo</button>
+   </div>
+
+   <div id="contentBox">
+     <h3 style="margin-top:0">Pick a pack</h3>
+     <div class="packs" id="packs"></div>
+     <h3>Style</h3>
+     <div class="chips" id="styles"></div>
+     <h3>Who takes the photo</h3>
+     <div class="chips" id="shots"></div>
+     <h3>Custom prompt <span class="small">(optional)</span></h3>
+     <textarea id="custom" placeholder="Leave empty and every photo gets a fresh idea from the pack. Or write your own, e.g. sitting on a yacht in Mykonos at sunset, white linen dress, laughing"></textarea>
+   </div>
+
+   <div id="recreateBox" hidden>
+     <h3 style="margin-top:0">Upload any photo for inspiration</h3>
+     <div class="drop" id="recDrop" tabindex="0" role="button"><span id="recHint">Tap to upload a photo (a pose, an outfit or a place you like)</span><img id="recImg" alt="" hidden></div>
+     <input type="file" id="recFile" accept="image/*" hidden>
+     <h3>What to copy from it</h3>
+     <div class="checks">
+       <label><input type="checkbox" id="cpPose" checked>Pose</label>
+       <label><input type="checkbox" id="cpOutfit" checked>Outfit</label>
+       <label><input type="checkbox" id="cpPlace" checked>Place / background</label>
+       <label><input type="checkbox" id="cpLight" checked>Light and camera angle</label>
+     </div>
+     <p class="small">The app makes a brand-new photo of your character inspired by it. Her face and body always come from her own reference photos, never from the person in the uploaded photo.</p>
+     <h3>Extra notes <span class="small">(optional)</span></h3>
+     <textarea id="recNotes" placeholder="e.g. make the dress red, add sunglasses"></textarea>
+   </div>
+
+   <div class="tags" id="usingTags"></div>
+
+   <div class="ctr"><div><b>Photos</b><span class="small" id="pPrice"></span></div><div class="st"><button data-c="photos" data-d="-1" aria-label="Fewer photos">−</button><output id="nPhotos">4</output><button data-c="photos" data-d="1" aria-label="More photos">+</button></div></div>
+   <div class="ctr" id="vidCtr"><div><b>Videos</b><span class="small" id="vPrice"></span></div><div class="st"><button data-c="videos" data-d="-1" aria-label="Fewer videos">−</button><output id="nVideos">0</output><button data-c="videos" data-d="1" aria-label="More videos">+</button></div></div>
+
+   <details class="more">
+     <summary>More options</summary>
+     <div class="grid2">
+       <div><label class="l" for="oSize">Format</label><select id="oSize"><option value="portrait_16_9">Story / Reel / TikTok 9:16</option><option value="portrait_4_3" selected>Instagram post 3:4</option><option value="square_hd">Square 1:1</option><option value="landscape_16_9">Wide 16:9</option></select></div>
+       <div><label class="l" for="oQual">Photo quality</label><select id="oQual"><option value="low">Saver (cheapest)</option><option value="medium" selected>Good</option><option value="high">High</option></select></div>
+       <div><label class="l" for="oCam">Camera look</label><select id="oCam"></select></div>
+       <div><label class="l" for="oVMode">Video mode</label><select id="oVMode"><option value="saver" selected>Saver: animates a photo</option><option value="best">Best match: all her photos</option></select></div>
+       <div><label class="l" for="oVDur">Video length</label><select id="oVDur"><option value="5" selected>5 seconds</option><option value="8">8 seconds</option><option value="10">10 seconds</option></select></div>
+       <div><label class="l" for="oVRes">Video sharpness</label><select id="oVRes"><option value="480P">Saver 480p</option><option value="768P" selected>Normal 768p</option><option value="1080P">HD 1080p</option></select></div>
+     </div>
+     <label class="l" for="vCustom" style="margin-top:12px">Video action <span class="small">(optional, otherwise from the pack)</span></label>
+     <input id="vCustom" placeholder="e.g. she turns to the camera and smiles">
+   </details>
+
+   <div class="go"><button id="goBtn"><span>Generate</span><span class="c" id="goCost">$0.00</span></button></div>
+   <div class="status" id="status"></div>
+  </div>
+
+  <div class="results">
+   <div class="row" style="justify-content:space-between;margin:6px 0 12px"><h2>Latest</h2><button class="pill" data-v="gallery">See all</button></div>
+   <div class="gal" id="latest"></div>
+  </div>
+ </div>
+</section>
+
+<!-- ================= GALLERY ================= -->
+<section class="view" id="v-gallery" hidden>
+  <div class="row" style="justify-content:space-between;margin:6px 0 14px"><h2>Gallery</h2>
+   <div class="chips" id="gFilter"><button class="chip" data-f="all" aria-pressed="true">All</button><button class="chip" data-f="photo" aria-pressed="false">Photos</button><button class="chip" data-f="video" aria-pressed="false">Videos</button></div></div>
+  <div class="gal" id="gal"></div>
+  <p class="small">Saved in this browser on this device. Tap any photo or video to see it big.</p>
+</section>
+
+<!-- ================= CHARACTER ================= -->
+<section class="view" id="v-character" hidden>
+  <div class="chars" id="charsK"></div>
+  <div class="grid2" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px">
+   <div class="card">
+     <div class="row" style="justify-content:space-between"><h2 id="charTitle"></h2><button class="pill" id="delChar" hidden>Delete character</button></div>
+     <label class="l" for="cName" style="margin-top:14px">Name</label>
+     <input id="cName">
+     <h3>Reference photos</h3>
+     <p class="small" style="margin-top:0">Sent with every request so her face and body stay the same. Clear front, side and full-body photos work best (up to 8).</p>
+     <div class="thumbs" id="refs"></div>
+     <input type="file" id="refFile" accept="image/*" multiple hidden>
+     <div class="row" style="margin-top:14px"><button id="analyzeBtn" class="pill key">Deep analysis of her photos</button><span class="small" id="anStatus"></span></div>
+     <label class="l" for="cDesc" style="margin-top:14px">Full description (used in every prompt)</label>
+     <textarea id="cDesc" style="min-height:220px"></textarea>
+   </div>
+   <div class="card">
+     <h2>Outfits</h2>
+     <p class="small">Upload any outfit (shop photo, hanger, on a person). Tap to use it, tap again to stop.</p>
+     <div class="thumbs" id="outfits"></div>
+     <h2 style="margin-top:24px">Backgrounds</h2>
+     <p class="small">Upload any place (your room, a café, a beach). Tap to use it.</p>
+     <div class="thumbs" id="backgrounds"></div>
+     <input type="file" id="libFile" accept="image/*" multiple hidden>
+     <p class="small" id="keyState" style="margin-top:20px"></p>
+   </div>
+  </div>
+</section>
+</main>
+
+<div class="lb" id="lb" hidden>
+  <div class="bar"><span class="small" id="lbN"></span><button id="lbClose" class="pill">Close</button></div>
+  <div class="stage" id="lbStage"></div>
+  <div><p class="cap" id="lbCap"></p>
+  <div class="acts"><button class="main" id="lbDl">Download</button><button id="lbLike">More like this</button><button id="lbVid">Make video</button><button id="lbDel">Delete</button></div></div>
+</div>
+
+<dialog id="charDlg">
+  <h2>New character</h2>
+  <p class="small">Only use an AI character that you created yourself, not photos of a real person. Every character has its own photos, gallery, outfits and backgrounds.</p>
+  <label class="l" for="ncName">Name</label>
+  <input id="ncName" placeholder="e.g. Melina">
+  <div class="row" style="margin-top:14px"><button id="ncSave" class="pill key">Create</button><button id="ncCancel" class="pill">Close</button></div>
+</dialog>
+
+<dialog id="syncDlg">
+  <h2>Sync PC and phone</h2>
+  <p class="small">Your characters, photos, videos, outfits and backgrounds are kept in your <b>private</b> GitHub storage and are the same on every device. Paste the same GitHub key on each device once.</p>
+  <label class="l" for="ghTok">GitHub key</label>
+  <input id="ghTok" type="password" autocomplete="off" placeholder="github_pat_…">
+  <label class="l" for="ghRepo" style="margin-top:10px">Private storage (filled in for you)</label>
+  <input id="ghRepo" placeholder="account/creator-ai-data">
+  <p class="small" id="ghState"></p>
+  <div class="row" style="margin-top:10px"><button id="ghSave" class="pill key">Connect and sync</button><button id="ghNow" class="pill">Sync now</button><button id="ghClose" class="pill">Close</button></div>
+</dialog>
+
+<dialog id="keyDlg">
+  <h2>Your fal.ai key</h2>
+  <p class="small">1. Log in at <a href="https://fal.ai/dashboard/keys" target="_blank" rel="noopener">fal.ai/dashboard/keys</a> and create a key.<br>2. Paste it here. It stays only on this device.</p>
+  <input id="keyIn" type="password" autocomplete="off" placeholder="paste key here">
+  <div class="row" style="margin-top:14px"><button id="keySave" class="pill key">Save</button><button id="keyCancel" class="pill">Close</button></div>
+</dialog>
+
+<script type="module">
+import { fal } from "https://cdn.jsdelivr.net/npm/@fal-ai/client@1.11.0/+esm";
+{
+const $=id=>document.getElementById(id);
+const IMG_MODEL="openai/gpt-image-2.5/sunburst/edit";
+const VID_BEST="minimax/h3-max/reference-to-video";
+const VID_CHEAP="minimax/h3-max-turbo/image-to-video";
+const VISION="openrouter/router/vision";
+const VISION_MODELS=["~google/gemini-hydrogen-latest","google/gemini-4-hydrogen","openai/gpt-6.2-sol","qwen/qwen4-35b-a3b"];
+const IMG_PRICE={low:0.015,medium:0.03,high:0.05};
+const VID_PRICE={saver:{"480P":0.025,"768P":0.04,"1080P":0.08},best:{"480P":0.05,"768P":0.08,"1080P":0.16}};
+const REAL="Real photograph, not CGI, not a render, not airbrushed: real skin texture with visible pores, fine vellus hair and tiny natural imperfections, natural asymmetry, realistic hands with five fingers, natural hair strands and flyaways, true-to-life colours and light, realistic depth of field.";
+const CAMS={
+ iphone:["iPhone 17 Pro Max","shot on an iPhone 17 Pro Max main camera, 24mm, Apple natural HDR processing, crisp detail, slight phone sharpening, subtle sensor noise in shadows, authentic smartphone photo"],
+ front:["iPhone front camera","shot on the iPhone 17 Pro Max front selfie camera, slight wide-angle look, arm's-length distance, natural phone HDR, authentic selfie quality"],
+ pro:["Pro photo shoot","shot on a full-frame mirrorless camera with an 85mm f/1.8 lens, creamy background blur, professional editorial photo"],
+ film:["Film 35mm","shot on 35mm film (Kodak Portra 400), soft film grain, warm nostalgic colours"],
+ flash:["Flash / disposable","shot with a point-and-shoot camera with direct flash, slightly overexposed skin, dark background, candid party snapshot look"]};
+const SHOTS={
+ auto:["Mix",""],
+ mirror:["Mirror selfie","a mirror selfie: she holds her iPhone in front of her face or chest, the phone and her reflection are visible in the mirror"],
+ selfie:["Selfie","a front-camera selfie taken at arm's length, she looks into the lens"],
+ friend:["By a friend","taken by a friend standing a few metres away, natural relaxed pose"],
+ candid:["Candid","a candid photo, she is not looking at the camera, caught in the moment"],
+ tripod:["Tripod","taken with a phone on a tripod with self-timer, full body, posed"],
+ close:["Close-up","a close-up portrait from the shoulders up"],
+ pov:["POV","a POV shot as if the viewer is with her, she looks at the camera"]};
+const STYLES={
+ auto:["Any",""],
+ everyday:["Everyday","everyday casual outfit, simple and real, like a normal day"],
+ modern:["Modern","modern clean trendy outfit, current 2026 fashion"],
+ elegant:["Elegant","elegant refined outfit, tailored pieces, classy"],
+ oldmoney:["Old money","quiet luxury old-money style: neutral tones, cashmere, loafers, pearls"],
+ street:["Streetwear","streetwear: oversized pieces, sneakers, cap"],
+ sporty:["Sporty","sporty athleisure look"],
+ boho:["Boho","boho summer style: flowy fabrics, earthy tones, gold jewellery"],
+ minimal:["Minimal","minimal outfit in black, white and beige"],
+ glam:["Glam","glamorous evening look, satin, statement jewellery, polished makeup"],
+ cozy:["Cozy","cozy knitwear and soft comfortable layers"]};
+const PACKS={
+ Lifestyle:{g:"#8a6a55,#2b211c",places:["her bright apartment living room","a sunny city sidewalk","an elevator with mirror walls","a florist shop","a balcony with plants","a stylish hotel corridor"],outfits:["a beige trench coat and jeans","a white tee and black blazer","a cozy knit and wide trousers","a puffer jacket and sunglasses"],acts:["holding an iced coffee","checking her phone","laughing with headphones around her neck","carrying flowers","walking with a tote bag"],light:["morning sunlight","soft daylight","golden hour"],vid:["she walks toward the camera smiling and tucks her hair behind her ear","she turns, looks at the camera and laughs"]},
+ Viral:{g:"#3b5fd8,#141a33",places:["a packed sports stadium","a concert crowd at night","a viral rooftop spot in the city","a trendy café with a long line","a festival field"],outfits:["a baseball jersey and a cap","a denim jacket over a white top","a fan scarf and team jersey","a mini skirt and oversized hoodie"],acts:["cheering with a drink in hand","doing a playful face at the camera","dancing with friends","pointing at something off camera and laughing"],light:["stadium floodlights","concert lights","bright daylight"],vid:["she cheers and jumps with excitement, then laughs at the camera","she does a trending little dance and points at the camera"]},
+ Active:{g:"#4e8a6a,#142219",places:["a modern bright gym with mirrors","a pilates studio","an outdoor running track by the sea","a yoga studio with wooden floors","a tennis court"],outfits:["a matching sage green sports bra and leggings set","black seamless leggings and a cropped white tank top","a grey hoodie over bike shorts","a baby blue workout set","a white tennis skirt and polo"],acts:["tying her hair into a ponytail","taking a sip from her water bottle","resting on a bench after a set","stretching","holding light dumbbells","laughing after the workout"],light:["bright gym lighting","morning sunlight","soft evening light"],vid:["she finishes a set, wipes her forehead and smiles at the camera","she ties her hair up and gives the camera a confident look"]},
+ Luxury:{g:"#c9a46a,#2a2116",places:["next to a white luxury car on a city street at night","a five-star hotel suite","a private jet cabin","a yacht deck","a designer boutique","a Dubai skyline rooftop"],outfits:["a champagne sequin jumpsuit","an elegant black satin dress","a cream tailored suit","a white linen set with gold jewellery"],acts:["leaning on the car","holding a glass of champagne","walking down the stairs","looking at the skyline","holding a designer bag"],light:["city lights at night","golden hour","warm interior light"],vid:["she leans on the car, then turns and walks toward the camera confidently","she raises a glass toward the camera and smiles"]},
+ Travel:{g:"#4fa3c6,#11262f",places:["a mountain viewpoint with dramatic cliffs","a Santorini balcony with white houses and blue domes","a cobblestone street in Rome","an airport gate","a train window seat","a tropical beach"],outfits:["a white tee and black crossbody bag","a sundress and straw hat","a comfy travel set with sneakers","a linen two-piece"],acts:["raising one arm happily at the view","pulling her suitcase","eating gelato","taking a photo of the view","looking out of the window"],light:["bright daylight","golden hour","early morning light"],vid:["she spins around with her arms open at the view and laughs","she walks along the street and looks back at the camera"]},
+ Artistic:{g:"#6b6b6b,#121212",places:["a busy Tokyo-style alley at night","an art gallery","a black and white street scene","a rainy window","an old film set"],outfits:["a white shirt and black trousers","a vintage dress","a black coat","a classic white halter dress"],acts:["looking away thoughtfully","walking through the crowd","standing still while people blur past","holding an umbrella"],light:["moody low light","black and white film look","neon reflections"],vid:["she stands still as people walk past in motion blur, then she looks at the camera","rain falls behind the window as she looks out thoughtfully"]},
+ Beach:{g:"#e0a96d,#2b1d12",places:["a Greek island beach with turquoise water","a beach club with white loungers","rocks by the sea at sunset","a wooden boat deck"],outfits:["a flowing white linen dress","a crochet cover-up over a one-piece swimsuit","linen shorts and an open shirt","a sundress and straw hat"],acts:["walking barefoot along the water","sitting on the sand","holding her hat in the wind","drinking a fresh juice"],light:["golden hour","bright midday sun","pink sunset"],vid:["she walks along the shoreline, the wind moves her dress and hair","she laughs and holds her hat in the sea breeze"]},
+ "Night out":{g:"#b04a5a,#22100f",places:["a rooftop bar with city lights","a stylish cocktail bar","a restaurant with candles","a city street at night"],outfits:["a red slip dress","a black blazer dress","a sequin top with black trousers","a white elegant mini dress"],acts:["holding a cocktail","laughing at the table","getting out of a taxi","posing by the bar"],light:["neon lights","warm candlelight","flash at night"],vid:["she clinks glasses with the camera and laughs","she walks out of the bar and looks back over her shoulder"]},
+ Cozy:{g:"#a07c5c,#20170f",places:["a bright Scandinavian living room","a bedroom with white sheets","a modern kitchen","a balcony on a rainy day"],outfits:["an oversized hoodie and socks","a cozy knit set","pyjamas with a cardigan","a soft robe"],acts:["drinking tea","cooking pasta","reading a book","watching a movie with popcorn","doing skincare"],light:["warm lamp light","soft window light","rainy-day light"],vid:["she sips tea wrapped in a blanket and smiles at the camera","she stirs a pot in the kitchen and tastes the sauce happily"]},
+ "Get ready":{g:"#d18aa0,#26131a",places:["a bathroom with a big mirror","a vanity table with lights","a walk-in closet"],outfits:["a silk robe","a white tank top","the outfit she is about to wear"],acts:["putting on lip gloss","curling her hair","choosing an outfit","putting on earrings","spraying perfume"],light:["vanity mirror lights","soft daylight"],vid:["GRWM: she applies lip gloss, fixes her hair and leans into the camera smiling","outfit check: she steps back, spins slowly to show the outfit and poses"]},
+ Café:{g:"#9c7a5b,#1f160f",places:["a sunny café terrace in Athens","a cozy specialty coffee shop","a café by the sea in Mykonos","a Paris-style café"],outfits:["a cream knit sweater and jeans","a white linen shirt","a black turtleneck","a summer floral dress"],acts:["holding an iced latte","sipping a cappuccino","reading with a coffee","looking out of the window"],light:["warm morning light","golden hour","soft overcast light"],vid:["she sips her coffee, looks up and smiles at the camera","she laughs and covers her smile with her hand"]},
+ Winter:{g:"#9fb6c9,#141b22",places:["a snowy mountain village","a ski slope","a chalet by the fireplace","a Christmas market"],outfits:["a white puffer jacket","a ski suit with goggles on her head","a long camel coat with a scarf","a chunky knit sweater"],acts:["holding hot chocolate","catching snowflakes","sitting by the fire","laughing in the snow"],light:["bright snow light","warm fire light","Christmas lights"],vid:["she catches snowflakes and laughs at the camera","she warms her hands on a cup of hot chocolate and smiles"]}};
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const ls={get(k,d){try{return localStorage.getItem(k)??d}catch{return d}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+// ---------- IndexedDB (same stores as v1) ----------
+const dbp=new Promise((res,rej)=>{const r=indexedDB.open("creator-ai",1);r.onupgradeneeded=()=>{for(const n of["refs","gallery","outfits","backgrounds"])if(!r.result.objectStoreNames.contains(n))r.result.createObjectStore(n,{keyPath:"id",autoIncrement:true})};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+async function tx(store,mode,fn){const db=await dbp;return new Promise((res,rej)=>{const t=db.transaction(store,mode);const q=fn(t.objectStore(store));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error)})}
+const all=s=>tx(s,"readonly",st=>st.getAll());
+const put=(s,v)=>tx(s,"readwrite",st=>st.put(v));
+const del=(s,id)=>tx(s,"readwrite",st=>st.delete(id));
+const toData=f=>new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(f)});
+
+// ---------- characters ----------
+const DEF="main";
+let chars;try{chars=JSON.parse(ls.get("chars","null"))}catch{chars=null}
+if(!Array.isArray(chars)||!chars.length){chars=[{id:DEF,name:ls.get("cName","My character"),desc:ls.get("cDesc",""),ph:!ls.get("cName",null)}]}
+let cur=ls.get("curChar",DEF);if(!chars.some(c=>c.id===cur))cur=chars[0].id;
+const saveChars=()=>ls.set("chars",JSON.stringify(chars));saveChars();
+const C=()=>chars.find(c=>c.id===cur);
+const mine=x=>(x.char||DEF)===cur;
+function tomb(x){if(!x||!x.uid)return;const a=JSON.parse(ls.get("pendingDel","[]"));a.push(x.uid);ls.set("pendingDel",JSON.stringify(a))}
+async function delRec(s,x){await del(s,x.id);tomb(x);scheduleSync()}
+const allC=async s=>(await all(s)).filter(mine);
+const newUid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+const putC=async(s,v)=>{const id=await put(s,{...v,char:cur,uid:newUid(),at:Date.now()});scheduleSync();return id};
+const avatars={};
+async function drawChars(){const R=await all("refs");for(const c of chars){const r=R.find(x=>(x.char||DEF)===c.id);avatars[c.id]=r?r.data:null}
+ const h=chars.map(c=>`<button class="av" data-id="${esc(c.id)}" aria-pressed="${c.id===cur}"><span class="ring">${avatars[c.id]?`<img src="${avatars[c.id]}" alt="">`:esc((c.name||"?")[0])}</span><span>${esc(c.name||"Unnamed")}</span></button>`).join("")+'<button class="av" data-new="1"><span class="ring">+</span><span>New</span></button>';
+ for(const el of[$("charsC"),$("charsK")]){el.innerHTML=h;el.querySelectorAll(".av").forEach(b=>b.onclick=()=>{if(b.dataset.new){$("ncName").value="";$("charDlg").showModal()}else switchChar(b.dataset.id)})}
+ $("charTitle").textContent=C().name||"Unnamed";$("delChar").hidden=chars.length<2}
+async function switchChar(id){cur=id;ls.set("curChar",id);like=null;startFrame=null;sel.outfits=sel.backgrounds=null;
+ $("cName").value=C().name||"";$("cDesc").value=C().desc||"";$("anStatus").textContent="";
+ await loadRefs();await drawGal();await drawLib("outfits");await drawLib("backgrounds");drawTags();drawChars()}
+$("ncCancel").onclick=()=>$("charDlg").close();
+$("ncSave").onclick=async()=>{const name=$("ncName").value.trim();if(!name)return;const id="c"+Date.now();chars.push({id,name,desc:"",upd:Date.now()});saveChars();scheduleSync();$("charDlg").close();await switchChar(id);view("character");$("anStatus").textContent="Add her reference photos, then tap Deep analysis."};
+$("delChar").onclick=async()=>{const b=$("delChar");if(b.textContent==="Delete character"){b.textContent="Tap again: deletes all her photos too";setTimeout(()=>{b.textContent="Delete character"},4000);return}
+ for(const st of["refs","gallery","outfits","backgrounds"])for(const x of await allC(st)){await del(st,x.id);tomb(x)}
+ const dc=JSON.parse(ls.get("pendingDelChars","[]"));dc.push(cur);ls.set("pendingDelChars",JSON.stringify(dc));
+ chars=chars.filter(c=>c.id!==cur);saveChars();scheduleSync();b.textContent="Delete character";await switchChar(chars[0].id)};
+
+// ---------- sync (private GitHub storage) ----------
+let GH=ls.get("ghToken",""),GHREPO=ls.get("ghRepo","");
+const STORES=["refs","gallery","outfits","backgrounds"];
+async function gh(path,opt={}){const r=await fetch("https://api.github.com"+path,{method:opt.method||"GET",body:opt.body,cache:"no-store",headers:{Authorization:"Bearer "+GH,Accept:opt.raw?"application/vnd.github.raw+json":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"}});
+ if(!r.ok){const e=new Error("GitHub "+r.status);e.status=r.status;throw e}return opt.raw?r.blob():r.status===204?null:r.json()}
+const enc=p=>p.split("/").map(encodeURIComponent).join("/");
+function u8b64(u8){let s="";for(let i=0;i<u8.length;i+=32768)s+=String.fromCharCode.apply(null,u8.subarray(i,i+32768));return btoa(s)}
+const blobB64=async b=>u8b64(new Uint8Array(await b.arrayBuffer()));
+const b64txt=b=>new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\n/g,"")),c=>c.charCodeAt(0)));
+function setSync(t,err){$("syncBtn").textContent=t;$("syncBtn").style.color=err?"#ff8a7a":"";$("ghState").textContent=t}
+let syncing=false,again=false,syncT=null;
+function scheduleSync(ms=1500){if(!GH||!GHREPO)return;clearTimeout(syncT);syncT=setTimeout(sync,ms)}
+async function putFile(path,b64,msg){try{return await gh(`/repos/${GHREPO}/contents/${enc(path)}`,{method:"PUT",body:JSON.stringify({message:msg,content:b64})})}
+ catch(e){if(e.status===422||e.status===409){const m=await gh(`/repos/${GHREPO}/contents/${enc(path)}`);return{content:{sha:m.sha}}}throw e}}
+async function sync(){if(!GH||!GHREPO)return;if(syncing){again=true;return}syncing=true;let up=0,down=0;setSync("☁ Syncing…");
+ try{let sha=null,remote={v:1,chars:[],items:[],deleted:[],delChars:[]};
+  try{const m=await gh(`/repos/${GHREPO}/contents/db.json`);sha=m.sha;const txt=m.content?b64txt(m.content):await (await gh(`/repos/${GHREPO}/contents/db.json`,{raw:true})).text();remote={...remote,...JSON.parse(txt)}}catch(e){if(e.status!==404)throw e}
+  const pend=JSON.parse(ls.get("pendingDel","[]")),pendC=JSON.parse(ls.get("pendingDelChars","[]"));
+  const deleted=new Set([...remote.deleted,...pend]),delChars=new Set([...(remote.delChars||[]),...pendC]);
+  const rmap=new Map(remote.items.map(i=>[i.uid,i]));
+  const local=[];for(const st of STORES)for(const x of await all(st))local.push([st,x]);
+  const have=new Set();
+  for(const [st,x] of local){
+   if(x.uid&&deleted.has(x.uid)){await del(st,x.id);continue}
+   if(delChars.has(x.char||DEF)){await del(st,x.id);continue}
+   if(!x.uid){x.uid=newUid();if(!x.at)x.at=Date.now();await put(st,x)}
+   have.add(x.uid);
+   if(!rmap.has(x.uid)){let blob=null;try{blob=x.data?await (await fetch(x.data)).blob():x.blob||await (await fetch(x.url)).blob()}catch{}
+    if(!blob)continue;
+    const ext=x.type==="video"?"mp4":blob.type.includes("png")?"png":blob.type.includes("webp")?"webp":"jpg";const path=`media/${x.uid}.${ext}`;
+    setSync(`☁ Uploading ${++up}…`);const res=await putFile(path,await blobB64(blob),"add");
+    rmap.set(x.uid,{uid:x.uid,store:st,char:x.char||DEF,type:x.type||null,prompt:x.prompt||null,pack:x.pack||null,at:x.at||Date.now(),path,fsha:res.content.sha})}}
+  for(const it of rmap.values()){if(deleted.has(it.uid)||have.has(it.uid)||delChars.has(it.char))continue;
+   setSync(`☁ Downloading ${++down}…`);let blob;try{blob=await gh(`/repos/${GHREPO}/contents/${enc(it.path)}`,{raw:true})}catch(e){if(e.status===404)continue;throw e}
+   const rec={uid:it.uid,char:it.char,at:it.at};if(it.store==="gallery"){Object.assign(rec,{type:it.type,prompt:it.prompt,pack:it.pack,blob})}else rec.data=await toData(blob);
+   await put(it.store,rec)}
+  for(const it of[...rmap.values()])if(deleted.has(it.uid)||delChars.has(it.char)){try{await gh(`/repos/${GHREPO}/contents/${enc(it.path)}`,{method:"DELETE",body:JSON.stringify({message:"delete",sha:it.fsha})})}catch{}rmap.delete(it.uid);deleted.add(it.uid)}
+  const cmap=new Map((remote.chars||[]).map(c=>[c.id,c]));const remoteHas=cmap.size>0;for(const c of chars){if(c.ph&&!c.upd&&remoteHas)continue;const o=cmap.get(c.id);if(!o||(c.upd||0)>=(o.upd||0))cmap.set(c.id,c)}
+  let merged=[...cmap.values()].filter(c=>!delChars.has(c.id));if(!merged.length)merged=[{id:DEF,name:"My character",desc:"",upd:Date.now()}];
+  const out={v:1,chars:merged,items:[...rmap.values()],deleted:[...deleted].slice(-20000),delChars:[...delChars],updated:Date.now()};
+  const body={message:"sync",content:u8b64(new TextEncoder().encode(JSON.stringify(out)))};if(sha)body.sha=sha;
+  try{await gh(`/repos/${GHREPO}/contents/db.json`,{method:"PUT",body:JSON.stringify(body)})}catch(e){if(e.status===409||e.status===422){again=true}else throw e}
+  if(!again){ls.set("pendingDel",JSON.stringify(pend.filter(u=>!deleted.has(u))));ls.set("pendingDelChars","[]")}
+  const nameFocus=document.activeElement===$("cName")||document.activeElement===$("cDesc");
+  chars=merged;saveChars();if(!chars.some(c=>c.id===cur))cur=chars[0].id;ls.set("curChar",cur);
+  if(!nameFocus){$("cName").value=C().name||"";$("cDesc").value=C().desc||""}
+  await loadRefs();await drawGal();await drawLib("outfits");await drawLib("backgrounds");drawChars();
+  setSync("☁ Synced");ls.set("lastSync",String(Date.now()));
+ }catch(e){setSync(e.status===401||e.status===403?"☁ Key refused":e.status===404?"☁ Storage not found":"☁ Sync error",true);console.warn(e)}
+ finally{syncing=false;if(again){again=false;setTimeout(sync,800)}}}
+$("syncBtn").onclick=()=>{$("ghTok").value=GH;$("ghRepo").value=GHREPO;$("ghState").textContent=GH?(ls.get("lastSync","")?"Last sync: "+new Date(+ls.get("lastSync")).toLocaleString():""):"Not connected yet.";$("syncDlg").showModal()};
+$("ghClose").onclick=()=>$("syncDlg").close();
+$("ghNow").onclick=()=>sync();
+$("ghSave").onclick=async()=>{GH=$("ghTok").value.trim();let repo=$("ghRepo").value.trim();if(!GH)return;
+ try{$("ghState").textContent="Checking key…";if(!repo){const u=await gh("/user");repo=`${u.login}/creator-ai-data`;$("ghRepo").value=repo}
+  GHREPO=repo;await gh(`/repos/${GHREPO}`);ls.set("ghToken",GH);ls.set("ghRepo",GHREPO);$("ghState").textContent="Connected. Syncing…";await sync()}
+ catch(e){$("ghState").textContent=e.status===404?"Storage not found. Check the name, and that the key can access it.":e.status===401?"The key was refused.":"Could not connect: "+e.message}};
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")scheduleSync(300)});
+setInterval(()=>{if(document.visibilityState==="visible")sync()},90000);
+
+// ---------- views ----------
+function view(v){document.querySelectorAll(".view").forEach(s=>s.hidden=s.id!=="v-"+v);document.querySelectorAll(".nav button").forEach(b=>b.setAttribute("aria-current",b.dataset.v===v?"page":"false"));scrollTo({top:0})}
+document.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>view(b.dataset.v));
+
+// ---------- key ----------
+let KEY=ls.get("falKey","");
+function keyUI(){$("keyState").innerHTML=KEY?'<span class="keyok">fal.ai key saved</span>':"No fal.ai key yet.";$("keyBtn").textContent=KEY?"Key ✓":"Set fal.ai key";if(KEY)fal.config({credentials:KEY})}
+$("keyBtn").onclick=()=>{$("keyIn").value=KEY;$("keyDlg").showModal()};
+$("keyCancel").onclick=()=>$("keyDlg").close();
+$("keySave").onclick=()=>{KEY=$("keyIn").value.trim();ls.set("falKey",KEY);keyUI();$("keyDlg").close()};
+
+// ---------- character ----------
+$("cName").value=C().name||"";$("cDesc").value=C().desc||"";
+$("cName").oninput=e=>{C().name=e.target.value;C().upd=Date.now();delete C().ph;saveChars();drawChars();scheduleSync(4000)};
+$("cDesc").oninput=e=>{C().desc=e.target.value;C().upd=Date.now();saveChars();scheduleSync(4000)};
+const who=()=>$("cName").value.trim()||"the woman";
+let refs=[];const upCache=new Map();
+async function loadRefs(){refs=await allC("refs");drawRefs()}
+function drawRefs(){$("refs").innerHTML=refs.map(r=>`<div class="th"><img src="${r.data}" alt="Reference photo"><button class="x" data-id="${r.id}" aria-label="Remove">×</button></div>`).join("")+(refs.length<8?'<button class="th add" id="addRef">+ Add photo</button>':"");
+ $("refs").querySelectorAll(".x").forEach(b=>b.onclick=async()=>{await delRec("refs",refs.find(x=>x.id==+b.dataset.id));refs=await allC("refs");drawRefs();drawChars()});
+ if($("addRef"))$("addRef").onclick=()=>$("refFile").click()}
+$("refFile").onchange=async e=>{for(const f of e.target.files)await putC("refs",{data:await toData(f)});e.target.value="";refs=await allC("refs");drawRefs();drawChars()};
+async function upload(dataUrl){if(upCache.has(dataUrl))return upCache.get(dataUrl);const blob=await (await fetch(dataUrl)).blob();const url=await fal.storage.upload(blob);upCache.set(dataUrl,url);return url}
+
+$("analyzeBtn").onclick=async()=>{if(!KEY){$("keyBtn").click();return}if(!refs.length){$("anStatus").textContent="Add reference photos first.";return}const b=$("analyzeBtn");b.disabled=true;$("anStatus").textContent="Studying her photos…";
+ try{const urls=[];for(const r of refs)urls.push(await upload(r.data));
+  const ask=async model=>fal.subscribe(VISION,{input:{model,image_urls:urls,enable_safety_checker:true,temperature:0.3,max_tokens:900,
+   system_prompt:"You write precise, neutral identity descriptions so an image generator can keep a fictional AI character consistent. Describe only visible physical features. No opinions about attractiveness, no sexual language.",
+   prompt:`All images show the same fictional woman named ${who()}. Write one paragraph of 150-220 words in English that starts with "${who()}," and uses these labelled parts: AGE (approximate), FACE (shape, jaw, chin, cheekbones), EYES (shape, exact colour, lids, lashes), BROWS, NOSE, LIPS, SKIN (tone, undertone, texture, freckles, moles or marks and where they are), HAIR (root colour, highlight colour and placement, length, texture, parting), EARS and ACCESSORIES, BODY (height impression, build and proportions described neutrally, posture), DISTINCTIVE DETAILS that make her recognisable. Be specific and factual. End with: "Her face must always be the same person as in the reference images."`}});
+  let res,lastE;for(const m of VISION_MODELS){try{res=await ask(m);if((res.data?.output||"").trim())break}catch(e){lastE=e;if(/exhausted|balance|insufficient|402|401|403|unauthori/i.test(String(e?.message||"")+JSON.stringify(e?.body||"")))throw e;$("anStatus").textContent="Trying another analysis model…"}}
+  if(!res)throw lastE;
+  const out=(res.data?.output||"").trim();if(out){$("cDesc").value=out;C().desc=out;C().upd=Date.now();saveChars();scheduleSync();$("anStatus").textContent="Done. Her description is updated below."}else $("anStatus").textContent="No answer came back. Try again.";
+ }catch(e){$("anStatus").textContent=errText(e)}finally{b.disabled=false}};
+
+// ---------- outfits & backgrounds ----------
+const lib={outfits:[],backgrounds:[]},sel={outfits:null,backgrounds:null};let libTarget="outfits";
+async function drawLib(kind){lib[kind]=await allC(kind);if(!lib[kind].some(x=>x.id===sel[kind]))sel[kind]=null;
+ $(kind).innerHTML=lib[kind].map(x=>`<div class="th" data-id="${x.id}" role="button" tabindex="0" aria-pressed="${x.id===sel[kind]}"><img src="${x.data}" alt=""><button class="x" data-id="${x.id}" aria-label="Remove">×</button></div>`).join("")+'<button class="th add">+ Add</button>';
+ $(kind).querySelectorAll(".th[data-id]").forEach(f=>{const t=()=>{sel[kind]=sel[kind]===+f.dataset.id?null:+f.dataset.id;drawLib(kind)};f.onclick=t;f.onkeydown=e=>{if(e.key==="Enter")t()}});
+ $(kind).querySelectorAll(".x").forEach(b=>b.onclick=async e=>{e.stopPropagation();await delRec(kind,lib[kind].find(x=>x.id==+b.dataset.id));drawLib(kind)});
+ $(kind).querySelector(".add").onclick=()=>{libTarget=kind;$("libFile").click()};drawTags()}
+$("libFile").onchange=async e=>{let last;for(const f of e.target.files)last=await putC(libTarget,{data:await toData(f)});e.target.value="";if(last!=null)sel[libTarget]=last;drawLib(libTarget)};
+const chosen=k=>lib[k].find(x=>x.id===sel[k]);
+
+// ---------- create: packs, styles, shots ----------
+let pack=ls.get("pack","Lifestyle"),style="auto",shot="auto",mode="content",like=null,startFrame=null,recImg=null;
+const cnt={photos:4,videos:0};
+const covers={};
+function drawPacks(){$("packs").innerHTML=Object.entries(PACKS).map(([k,p])=>`<div class="pack" role="button" tabindex="0" data-k="${esc(k)}" aria-pressed="${k===pack}">${covers[k]?`<img src="${covers[k]}" alt="">`:`<div class="g" style="background:linear-gradient(160deg,${p.g})"></div>`}<span>${esc(k)}</span>${k===pack?"<i>✓</i>":""}</div>`).join("");
+ $("packs").querySelectorAll(".pack").forEach(el=>{const t=()=>{pack=el.dataset.k;ls.set("pack",pack);if(like){like=null;drawTags()}drawPacks()};el.onclick=t;el.onkeydown=e=>{if(e.key==="Enter")t()}})}
+function chipRow(el,obj,get,set){el.innerHTML=Object.entries(obj).map(([k,v])=>`<button class="chip" data-k="${k}" aria-pressed="${k===get()}">${v[0]}</button>`).join("");el.querySelectorAll("button").forEach(b=>b.onclick=()=>{set(b.dataset.k);chipRow(el,obj,get,set)})}
+chipRow($("styles"),STYLES,()=>style,v=>style=v);
+chipRow($("shots"),SHOTS,()=>shot,v=>shot=v);
+$("oCam").innerHTML=Object.entries(CAMS).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join("");$("oCam").value=ls.get("cCam","iphone");$("oCam").onchange=e=>ls.set("cCam",e.target.value);
+function setMode(m){mode=m;$("mContent").setAttribute("aria-pressed",m==="content");$("mRecreate").setAttribute("aria-pressed",m==="recreate");$("contentBox").hidden=m!=="content";$("recreateBox").hidden=m!=="recreate";cost()}
+$("mContent").onclick=()=>setMode("content");$("mRecreate").onclick=()=>setMode("recreate");
+$("recDrop").onclick=()=>$("recFile").click();$("recDrop").onkeydown=e=>{if(e.key==="Enter")$("recFile").click()};
+$("recFile").onchange=async e=>{if(e.target.files[0]){recImg=await toData(e.target.files[0]);$("recImg").src=recImg;$("recImg").hidden=false;$("recHint").textContent="Tap to change the photo"}e.target.value=""};
+document.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{const k=b.dataset.c,max=k==="photos"?10:4;cnt[k]=Math.max(0,Math.min(max,cnt[k]+ +b.dataset.d));$(k==="photos"?"nPhotos":"nVideos").textContent=cnt[k];cost()});
+function drawTags(){const t=[];const o=chosen("outfits"),bg=chosen("backgrounds");
+ if(o)t.push(["Outfit",o.data,()=>{sel.outfits=null;drawLib("outfits")}]);
+ if(bg)t.push(["Background",bg.data,()=>{sel.backgrounds=null;drawLib("backgrounds")}]);
+ if(like)t.push(["More like this",like,()=>{like=null;drawTags()}]);
+ if(startFrame)t.push(["Video start photo",startFrame,()=>{startFrame=null;drawTags();cost()}]);
+ $("usingTags").innerHTML=t.map((x,i)=>`<span class="tag"><img src="${x[1]}" alt="">${x[0]}<button data-i="${i}" aria-label="Remove">×</button></span>`).join("");
+ $("usingTags").querySelectorAll("button").forEach(b=>b.onclick=t[+b.dataset.i][2])}
+function cost(){const q=IMG_PRICE[$("oQual").value],vm=$("oVMode").value,vr=VID_PRICE[vm][$("oVRes").value],vd=+$("oVDur").value;
+ const extraStarts=vm==="saver"&&!startFrame?Math.max(0,cnt.videos-cnt.photos):0;
+ const total=cnt.photos*q+cnt.videos*vd*vr+extraStarts*q;
+ $("pPrice").textContent=` about $${q.toFixed(3).replace(/0$/,"")} each`;$("vPrice").textContent=` about $${(vd*vr).toFixed(2)} each`;
+ $("goCost").textContent="≈ $"+total.toFixed(2);$("vidCtr").hidden=mode==="recreate"}
+["oQual","oVMode","oVRes","oVDur"].forEach(i=>$(i).onchange=cost);
+
+// ---------- generation helpers ----------
+function say(t,err){$("status").textContent=t;$("status").classList.toggle("err",!!err)}
+function errText(e){const m=(e&&(e.body?.detail?.[0]?.msg||e.body?.detail||e.message))||String(e);const s=typeof m==="string"?m:JSON.stringify(m);
+ if(/exhausted|balance|insufficient|402|out of credit/i.test(s))return"Your fal.ai account is out of credit. Add credit at fal.ai > Billing.";
+ if(/401|403|unauthori|invalid key|credentials/i.test(s))return"The fal.ai key was refused. Tap the key button at the top to check it.";
+ if(/safety|nsfw|moderat|flagged/i.test(s))return"The safety filter blocked this one. Try a different idea.";
+ return"Something went wrong: "+s.slice(0,200)}
+async function pool(jobs,limit){let i=0;await Promise.all(Array.from({length:Math.min(limit,jobs.length)},async()=>{while(i<jobs.length){const k=i++;await jobs[k]()}}))}
+const styleNow=()=>`${(CAMS[$("oCam").value]||CAMS.iphone)[1]}. ${REAL} Instagram influencer style.`;
+async function baseRefs(){const urls=[];for(const r of refs)urls.push(await upload(r.data));const n=urls.length;let extra="";
+ const o=chosen("outfits"),bg=chosen("backgrounds");
+ if(o){urls.push(await upload(o.data));extra+=` Image ${urls.length} shows an outfit: dress her in exactly this outfit (same garments, colours, fabric and details); ignore any person in that image.`}
+ if(bg){urls.push(await upload(bg.data));extra+=` Image ${urls.length} shows a location: place her inside exactly this place with matching light, perspective and realistic shadows.`}
+ if(like){urls.push(await upload(like));extra+=` Image ${urls.length} is an earlier photo of her: keep the same place, outfit and lighting, but use a different natural pose and camera angle.`}
+ return{urls,n,o,bg,head:`Images 1 to ${n} all show the same person, ${who()}. Create a new photo of exactly this person: keep her face, facial features, skin, body, hair colour and hairstyle identical to those images. ${$("cDesc").value.trim()}${extra}`}}
+function ideaFor(p,hasOutfit,hasBg){const P=PACKS[p];const st=STYLES[style][1];const place=pick(P.places);
+ const parts=[pick(P.acts)+(hasBg?"":`, at ${place}`)];if(!hasOutfit)parts.push(`wearing ${pick(P.outfits)}`);if(st&&!hasOutfit)parts.push(st);parts.push(pick(P.light));
+ return parts.join(", ")}
+function shotFor(){const k=shot==="auto"?pick(Object.keys(SHOTS).filter(x=>x!=="auto")):shot;return SHOTS[k]}
+const fullPrompt=(head,scene,shotTxt)=>`${head} SCENE (follow exactly, this decides the location): ${scene}. Do not change the location to anywhere else.${shotTxt?" Photo type: "+shotTxt+".":""} ${styleNow()} Single photo, one person, no text, no watermark, no collage.`;
+
+// placeholders in Latest
+let pending=0;function drawPending(){document.querySelectorAll("#latest .wait").forEach(e=>e.remove());const h=Array.from({length:pending},()=>'<div class="gi wait">Creating…</div>').join("");$("latest").insertAdjacentHTML("afterbegin",h)}
+
+async function makePhoto(B,scene,shotArr,label){const res=await fal.subscribe(IMG_MODEL,{input:{prompt:fullPrompt(B.head,scene,shotArr?.[1]),image_urls:B.urls,image_size:$("oSize").value,quality:$("oQual").value,num_images:1,output_format:"jpeg",enable_safety_checker:true}});
+ const im=res.data?.images?.[0];if(!im)throw new Error("No image came back");return save("photo",im.url,label,{pack:mode==="content"&&!/^Inspired/.test(label)?label.split(":")[0]:null})}
+
+async function makeVideo(frameData,action,B){const vm=$("oVMode").value;let model,input;
+ const look="Filmed handheld on an iPhone 17 Pro Max, vertical social video, realistic natural motion, real skin texture, real-life footage look, not CGI.";
+ if(vm==="saver"){model=VID_CHEAP;input={prompt:`The woman in the image is ${who()}. Keep her face, hair, body and features exactly the same throughout. ${action}. ${look}`,prompt_expansion_mode:"balanced",image_url:await upload(frameData),duration:+$("oVDur").value,resolution:$("oVRes").value,enable_safety_checker:true}}
+ else{const urls=B.urls.slice(0,10);model=VID_BEST;input={prompt:`${who()} is the woman shown in ${Array.from({length:Math.min(B.n,10)},(_,i)=>"Image "+(i+1)).join(", ")}. Keep her face, hair and features exactly the same throughout. ${$("cDesc").value.trim()} ${action}. ${look}`,prompt_expansion_mode:"balanced",reference_image_urls:urls,duration:+$("oVDur").value,resolution:$("oVRes").value,aspect_ratio:{"portrait_16_9":"9:16","portrait_4_3":"3:4","square_hd":"1:1","landscape_16_9":"16:9"}[$("oSize").value],enable_safety_checker:true};if(frameData)input.image_url=await upload(frameData)}
+ const res=await fal.subscribe(model,{input,pollInterval:5000});const v=res.data?.video?.url;if(!v)throw new Error("No video came back");return save("video",v,action,{pack:mode==="content"?pack:null})}
+
+$("goBtn").onclick=async()=>{
+ if(!KEY){say("Add your fal.ai key first.",true);$("keyBtn").click();return}
+ if(!refs.length){say(`Add reference photos of ${C().name||"your character"} first (Characters tab).`,true);return}
+ if(mode==="recreate"&&!recImg){say("Upload a photo for inspiration first.",true);return}
+ const nP=cnt.photos,nV=mode==="recreate"?0:cnt.videos;if(!nP&&!nV){say("Choose at least 1 photo or video.",true);return}
+ const btn=$("goBtn");btn.disabled=true;let done=0,fail=0,lastErr;const total=nP+nV;
+ const tick=()=>say(`Creating… ${done} of ${total} done${fail?`, ${fail} failed`:""}. Keep this page open.`);
+ try{say("Uploading her photos…");const B=await baseRefs();const custom=$("custom").value.trim();
+  let jobs=[];const made=[];const P0=pack;
+  if(mode==="recreate"){B.urls.push(await upload(recImg));const R=B.urls.length;
+   const cp=[["cpPose","her pose and body position"],["cpOutfit","the outfit"],["cpPlace","the place and background"],["cpLight","the lighting, colours and camera angle"]].filter(([id])=>$(id).checked).map(x=>x[1]);
+   const head=`${B.head} Image ${R} is only an inspiration photo. Create a brand-new original photo of ${who()} that recreates ${cp.length?cp.join(", "):"the general mood"} from Image ${R}. Her face, skin, hair and body must come only from Images 1 to ${B.n}, never from anyone in Image ${R}.`;
+   const notes=$("recNotes").value.trim();
+   jobs=Array.from({length:nP},()=>async()=>{try{made.push(await makePhoto({...B,head},notes||"recreate the inspiration photo naturally",null,"Inspired photo"+(notes?": "+notes:"")));done++}catch(e){fail++;lastErr=e}pending--;drawPending();tick()});
+  }else{
+   jobs=Array.from({length:nP},()=>async()=>{const sc=custom||ideaFor(P0,!!B.o,!!B.bg);const sh=shotFor();try{made.push(await makePhoto(B,sc,sh,`${custom?"":P0+": "}${sc} (${sh[0]})`));done++}catch(e){fail++;lastErr=e}pending--;drawPending();tick()});
+  }
+  pending=total;drawPending();tick();
+  await pool(jobs,2);
+  if(nV){const vm=$("oVMode").value;const action=()=>$("vCustom").value.trim()||(custom?`${custom}; she moves naturally and looks at the camera`:pick(PACKS[P0].vid));
+   const photoFrames=made.filter(m=>m&&m.type==="photo");
+   await pool(Array.from({length:nV},(_,i)=>async()=>{try{let frame=startFrame;
+     if(!frame&&vm==="saver"){const src=photoFrames[i]||await makePhoto(B,custom||ideaFor(P0,!!B.o,!!B.bg),SHOTS.friend,`${P0}: video start photo`);frame=await toData(src.blob||await (await fetch(src.url)).blob())}
+     await makeVideo(frame,action(),B);done++}catch(e){fail++;lastErr=e}pending--;drawPending();tick()}),2)}
+  pending=0;drawPending();if(like){like=null;drawTags()}
+  if(!done)say(lastErr?errText(lastErr):"Nothing came back. Try again.",true);else say(`Done: ${done} new in your gallery${fail?`, ${fail} failed (${errText(lastErr)})`:""}. Tap one to see it big.`,false);
+ }catch(e){pending=0;drawPending();say(errText(e),true)}finally{btn.disabled=false}};
+
+// ---------- gallery ----------
+const objUrls=new Map();let items=[],filter="all",lbList=[],lbI=0;
+function urlOf(i){if(!i.blob)return i.url;if(!objUrls.has(i.id))objUrls.set(i.id,URL.createObjectURL(i.blob));return objUrls.get(i.id)}
+async function save(type,url,prompt,meta={}){let blob=null;try{blob=await (await fetch(url)).blob()}catch{}const rec={type,url,blob,prompt,at:Date.now(),...meta};rec.char=cur;rec.uid=newUid();rec.id=await put("gallery",rec);scheduleSync();await drawGal();return rec}
+const tile=i=>`<button class="gi" data-id="${i.id}" aria-label="Open">${i.type==="video"?`<video src="${urlOf(i)}" muted playsinline loop preload="metadata"></video><span class="badge">▶ Video</span>`:`<img src="${urlOf(i)}" alt="" loading="lazy">`}</button>`;
+async function drawGal(){items=(await allC("gallery")).sort((a,b)=>(b.at||0)-(a.at||0)||b.id-a.id);
+ for(const k of Object.keys(PACKS)){const c=items.find(i=>i.type==="photo"&&i.pack===k);covers[k]=c?urlOf(c):null}drawPacks();
+ const list=items.filter(i=>filter==="all"||i.type===filter);
+ $("gal").innerHTML=list.length?list.map(tile).join(""):'<div class="empty">Nothing yet. Go to Create and tap Generate.</div>';
+ $("latest").innerHTML=items.length?items.slice(0,12).map(tile).join(""):'<div class="empty" style="grid-column:1/-1">Your new photos and videos appear here.</div>';drawPending();
+ for(const g of["gal","latest"]){const L=g==="gal"?list:items.slice(0,12);$(g).querySelectorAll(".gi[data-id]").forEach(b=>{b.onclick=()=>openLb(L,L.findIndex(x=>x.id==+b.dataset.id));const v=b.querySelector("video");if(v){b.onmouseenter=()=>v.play().catch(()=>{});b.onmouseleave=()=>v.pause()}})}}
+$("gFilter").querySelectorAll("button").forEach(b=>b.onclick=()=>{filter=b.dataset.f;$("gFilter").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));drawGal()});
+function openLb(list,i){lbList=list;lbI=i;drawLb();$("lb").hidden=false;document.body.style.overflow="hidden"}
+function closeLb(){$("lb").hidden=true;document.body.style.overflow="";$("lbStage").innerHTML=""}
+function drawLb(){const it=lbList[lbI];if(!it){closeLb();return}
+ $("lbStage").innerHTML=(it.type==="video"?`<video src="${urlOf(it)}" controls autoplay playsinline loop></video>`:`<img src="${urlOf(it)}" alt="">`)+(lbList.length>1?'<button class="nx prev" aria-label="Previous">‹</button><button class="nx next" aria-label="Next">›</button>':"");
+ $("lbCap").textContent=it.prompt||"";$("lbN").textContent=`${lbI+1} / ${lbList.length}`;
+ $("lbLike").hidden=$("lbVid").hidden=it.type!=="photo";$("lbDel").textContent="Delete";
+ const p=$("lbStage").querySelector(".prev"),n=$("lbStage").querySelector(".next");if(p){p.onclick=()=>{lbI=(lbI-1+lbList.length)%lbList.length;drawLb()};n.onclick=()=>{lbI=(lbI+1)%lbList.length;drawLb()}}}
+let tx0=null;$("lbStage").addEventListener("touchstart",e=>{tx0=e.touches[0].clientX},{passive:true});
+$("lbStage").addEventListener("touchend",e=>{if(tx0==null)return;const dx=e.changedTouches[0].clientX-tx0;tx0=null;if(Math.abs(dx)>50&&lbList.length>1){lbI=(lbI+(dx<0?1:-1)+lbList.length)%lbList.length;drawLb()}});
+document.addEventListener("keydown",e=>{if($("lb").hidden)return;if(e.key==="Escape")closeLb();if(e.key==="ArrowRight"){lbI=(lbI+1)%lbList.length;drawLb()}if(e.key==="ArrowLeft"){lbI=(lbI-1+lbList.length)%lbList.length;drawLb()}});
+$("lbClose").onclick=closeLb;
+$("lbDl").onclick=()=>{const it=lbList[lbI];const a=document.createElement("a");a.href=urlOf(it);a.download=`creator-ai-${it.id}.${it.type==="video"?"mp4":"jpg"}`;if(!it.blob)a.target="_blank";document.body.append(a);a.click();a.remove()};
+const dataOf=async it=>toData(it.blob||await (await fetch(it.url)).blob());
+$("lbLike").onclick=async()=>{like=await dataOf(lbList[lbI]);closeLb();setMode("content");view("create");drawTags();say("Using this photo for “More like this”. Tap Generate.")};
+$("lbVid").onclick=async()=>{startFrame=await dataOf(lbList[lbI]);closeLb();setMode("content");cnt.photos=0;cnt.videos=Math.max(1,cnt.videos);$("nPhotos").textContent=0;$("nVideos").textContent=cnt.videos;view("create");drawTags();cost();say("This photo will start the video. Tap Generate.")};
+$("lbDel").onclick=async()=>{const b=$("lbDel");if(b.textContent==="Delete"){b.textContent="Tap again to delete";setTimeout(()=>{b.textContent="Delete"},3000);return}
+ const it=lbList[lbI];await delRec("gallery",it);lbList.splice(lbI,1);if(lbI>=lbList.length)lbI=lbList.length-1;await drawGal();lbList.length?drawLb():closeLb()};
+
+keyUI();drawPacks();cost();loadRefs().then(drawChars);drawGal();drawLib("outfits");drawLib("backgrounds");if(GH&&GHREPO){setSync("☁ Synced");scheduleSync(500)}
+}
+</script>
+</body>
+</html>
