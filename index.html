@@ -268,12 +268,15 @@ a{color:var(--acc2)}
 <dialog id="syncDlg">
   <h2>Sync PC and phone</h2>
   <p class="small">Your characters, photos, videos, outfits and backgrounds are kept in your <b>private</b> GitHub storage and are the same on every device. Paste the same GitHub key on each device once.</p>
-  <label class="l" for="ghTok">GitHub key</label>
+  <p id="ghOk" class="keyok" hidden>✓ Connected. The key is saved on this device, you never need to type it again here.</p>
+  <div id="ghForm">
+  <label class="l" for="ghTok">GitHub key (only once on each device)</label>
   <input id="ghTok" type="password" autocomplete="off" placeholder="github_pat_…">
   <label class="l" for="ghRepo" style="margin-top:10px">Private storage (filled in for you)</label>
   <input id="ghRepo" placeholder="account/creator-ai-data">
+  </div>
   <p class="small" id="ghState"></p>
-  <div class="row" style="margin-top:10px"><button id="ghSave" class="pill key">Connect and sync</button><button id="ghNow" class="pill">Sync now</button><button id="ghClose" class="pill">Close</button></div>
+  <div class="row" style="margin-top:10px"><button id="ghSave" class="pill key">Connect and sync</button><button id="ghNow" class="pill">Sync now</button><button id="ghChange" class="pill">Change key</button><button id="ghClose" class="pill">Close</button></div>
 </dialog>
 
 <dialog id="keyDlg">
@@ -427,12 +430,14 @@ async function sync(){if(!GH||!GHREPO)return;if(syncing){again=true;return}synci
   setSync("☁ Synced");ls.set("lastSync",String(Date.now()));
  }catch(e){setSync(e.status===401||e.status===403?"☁ Key refused":e.status===404?"☁ Storage not found":"☁ Sync error",true);console.warn(e)}
  finally{syncing=false;if(again){again=false;setTimeout(sync,800)}}}
-$("syncBtn").onclick=()=>{$("ghTok").value=GH;$("ghRepo").value=GHREPO;$("ghState").textContent=GH?(ls.get("lastSync","")?"Last sync: "+new Date(+ls.get("lastSync")).toLocaleString():""):"Not connected yet.";$("syncDlg").showModal()};
+function ghUI(edit){const on=!!(GH&&GHREPO)&&!edit;$("ghOk").hidden=!on;$("ghForm").hidden=on;$("ghSave").hidden=on;$("ghNow").hidden=!on;$("ghChange").hidden=!on}
+$("ghChange").onclick=()=>ghUI(true);
+$("syncBtn").onclick=()=>{ghUI(false);if(GH&&GHREPO)sync();$("ghTok").value=GH;$("ghRepo").value=GHREPO;$("ghState").textContent=GH?(ls.get("lastSync","")?"Last sync: "+new Date(+ls.get("lastSync")).toLocaleString():""):"Not connected yet.";$("syncDlg").showModal()};
 $("ghClose").onclick=()=>$("syncDlg").close();
 $("ghNow").onclick=()=>sync();
 $("ghSave").onclick=async()=>{GH=$("ghTok").value.trim();let repo=$("ghRepo").value.trim();if(!GH)return;
  try{$("ghState").textContent="Checking key…";if(!repo){const u=await gh("/user");repo=`${u.login}/creator-ai-data`;$("ghRepo").value=repo}
-  GHREPO=repo;await gh(`/repos/${GHREPO}`);ls.set("ghToken",GH);ls.set("ghRepo",GHREPO);$("ghState").textContent="Connected. Syncing…";await sync()}
+  GHREPO=repo;await gh(`/repos/${GHREPO}`);ls.set("ghToken",GH);ls.set("ghRepo",GHREPO);$("ghState").textContent="Connected. Syncing…";ghUI(false);await sync()}
  catch(e){$("ghState").textContent=e.status===404?"Storage not found. Check the name, and that the key can access it.":e.status===401?"The key was refused.":"Could not connect: "+e.message}};
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")scheduleSync(300)});
 setInterval(()=>{if(document.visibilityState==="visible")sync()},90000);
