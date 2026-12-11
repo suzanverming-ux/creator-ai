@@ -156,6 +156,7 @@ a{color:var(--acc2)}
    </div>
 
    <div id="contentBox">
+     <p class="small" id="locLine" style="margin:0 0 10px"></p>
      <h3 style="margin-top:0">Pick a pack</h3>
      <div class="packs" id="packs"></div>
      <h3>Style</h3>
@@ -229,6 +230,9 @@ a{color:var(--acc2)}
      <div class="row" style="justify-content:space-between"><h2 id="charTitle"></h2><button class="pill" id="delChar" hidden>Delete character</button></div>
      <label class="l" for="cName" style="margin-top:14px">Name</label>
      <input id="cName">
+     <label class="l" for="cLoc" style="margin-top:12px">Where she lives (country, city)</label>
+     <input id="cLoc" placeholder="e.g. Greece, Thessaloniki">
+     <p class="small" style="margin:6px 0 0">Photos use real local spots and vibe from here. The Travel pack can still go anywhere.</p>
      <h3>Reference photos</h3>
      <p class="small" style="margin-top:0">Sent with every request so her face and body stay the same. Clear front, side and full-body photos work best (up to 8).</p>
      <div class="thumbs" id="refs"></div>
@@ -241,8 +245,16 @@ a{color:var(--acc2)}
      <h2>Outfits</h2>
      <p class="small">Upload any outfit (shop photo, hanger, on a person). Tap to use it, tap again to stop.</p>
      <div class="thumbs" id="outfits"></div>
-     <h2 style="margin-top:24px">Backgrounds</h2>
-     <p class="small">Upload any place (your room, a café, a beach). Tap to use it.</p>
+     <h2 style="margin-top:24px">Products / brand collabs</h2>
+     <p class="small">Upload a clear photo of the product (sunglasses, bag, drink, cream…). Tap it to use it in your next photos and videos.</p>
+     <div class="thumbs" id="products"></div>
+     <label class="l" for="prodHow" style="margin-top:10px">How she uses it</label>
+     <select id="prodHow"><option value="wearing exactly this product">Wearing it</option><option value="holding exactly this product up toward the camera">Holding it, showing it to the camera</option><option value="using exactly this product">Using it naturally</option><option value="posing with exactly this product placed clearly next to her">Product next to her</option></select>
+     <p class="small">Tip: for paid collabs, turn on the "Paid partnership" label on Instagram/TikTok.</p>
+     <h2 style="margin-top:24px">My places</h2>
+     <p class="small">Save places she goes to often: her home, her bedroom, her gym, her favourite café. Tap one and every photo and video is made there, so they all match.</p>
+     <label class="l" for="placeName">Name for the next place you add</label>
+     <input id="placeName" placeholder="e.g. Home – living room" style="margin-bottom:10px">
      <div class="thumbs" id="backgrounds"></div>
      <input type="file" id="libFile" accept="image/*" multiple hidden>
      <p class="small" id="keyState" style="margin-top:20px"></p>
@@ -347,7 +359,7 @@ const ls={get(k,d){try{return localStorage.getItem(k)??d}catch{return d}},set(k,
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 // ---------- IndexedDB (same stores as v1) ----------
-const dbp=new Promise((res,rej)=>{const r=indexedDB.open("creator-ai",1);r.onupgradeneeded=()=>{for(const n of["refs","gallery","outfits","backgrounds"])if(!r.result.objectStoreNames.contains(n))r.result.createObjectStore(n,{keyPath:"id",autoIncrement:true})};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+const dbp=new Promise((res,rej)=>{const r=indexedDB.open("creator-ai",2);r.onupgradeneeded=()=>{for(const n of["refs","gallery","outfits","backgrounds","products"])if(!r.result.objectStoreNames.contains(n))r.result.createObjectStore(n,{keyPath:"id",autoIncrement:true})};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
 async function tx(store,mode,fn){const db=await dbp;return new Promise((res,rej)=>{const t=db.transaction(store,mode);const q=fn(t.objectStore(store));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error)})}
 const all=s=>tx(s,"readonly",st=>st.getAll());
 const put=(s,v)=>tx(s,"readwrite",st=>st.put(v));
@@ -372,19 +384,19 @@ async function drawChars(){const R=await all("refs");for(const c of chars){const
  const h=chars.map(c=>`<button class="av" data-id="${esc(c.id)}" aria-pressed="${c.id===cur}"><span class="ring">${avatars[c.id]?`<img src="${avatars[c.id]}" alt="">`:esc((c.name||"?")[0])}</span><span>${esc(c.name||"Unnamed")}</span></button>`).join("")+'<button class="av" data-new="1"><span class="ring">+</span><span>New</span></button>';
  for(const el of[$("charsC"),$("charsK")]){el.innerHTML=h;el.querySelectorAll(".av").forEach(b=>b.onclick=()=>{if(b.dataset.new){$("ncName").value="";$("charDlg").showModal()}else switchChar(b.dataset.id)})}
  $("charTitle").textContent=C().name||"Unnamed";$("delChar").hidden=chars.length<2}
-async function switchChar(id){cur=id;ls.set("curChar",id);like=null;startFrame=null;sel.outfits=sel.backgrounds=null;
- $("cName").value=C().name||"";$("cDesc").value=C().desc||"";$("anStatus").textContent="";
- await loadRefs();await drawGal();await drawLib("outfits");await drawLib("backgrounds");drawTags();drawChars()}
+async function switchChar(id){cur=id;ls.set("curChar",id);like=null;startFrame=null;sel.outfits=sel.backgrounds=sel.products=null;
+ $("cName").value=C().name||"";$("cDesc").value=C().desc||"";$("cLoc").value=C().loc||"";locLine();$("anStatus").textContent="";
+ await loadRefs();await drawGal();await drawLib("outfits");await drawLib("backgrounds");await drawLib("products");drawTags();drawChars()}
 $("ncCancel").onclick=()=>$("charDlg").close();
 $("ncSave").onclick=async()=>{const name=$("ncName").value.trim();if(!name)return;const id="c"+Date.now();chars.push({id,name,desc:"",upd:Date.now()});saveChars();scheduleSync();$("charDlg").close();await switchChar(id);view("character");$("anStatus").textContent="Add her reference photos, then tap Deep analysis."};
 $("delChar").onclick=async()=>{const b=$("delChar");if(b.textContent==="Delete character"){b.textContent="Tap again: deletes all her photos too";setTimeout(()=>{b.textContent="Delete character"},4000);return}
- for(const st of["refs","gallery","outfits","backgrounds"])for(const x of await allC(st)){await del(st,x.id);tomb(x)}
+ for(const st of STORES)for(const x of await allC(st)){await del(st,x.id);tomb(x)}
  const dc=JSON.parse(ls.get("pendingDelChars","[]"));dc.push(cur);ls.set("pendingDelChars",JSON.stringify(dc));
  chars=chars.filter(c=>c.id!==cur);saveChars();scheduleSync();b.textContent="Delete character";await switchChar(chars[0].id)};
 
 // ---------- sync (private GitHub storage) ----------
 let GH=ls.get("ghToken",""),GHREPO=ls.get("ghRepo","");
-const STORES=["refs","gallery","outfits","backgrounds"];
+const STORES=["refs","gallery","outfits","backgrounds","products"];
 async function gh(path,opt={}){const r=await fetch("https://api.github.com"+path,{method:opt.method||"GET",body:opt.body,cache:"no-store",headers:{Authorization:"Bearer "+GH,Accept:opt.raw?"application/vnd.github.raw+json":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"}});
  if(!r.ok){const e=new Error("GitHub "+r.status);e.status=r.status;throw e}return opt.raw?r.blob():r.status===204?null:r.json()}
 const enc=p=>p.split("/").map(encodeURIComponent).join("/");
@@ -413,10 +425,10 @@ async function sync(){if(!GH||!GHREPO)return;if(syncing){again=true;return}synci
     if(!blob)continue;
     const ext=x.type==="video"?"mp4":blob.type.includes("png")?"png":blob.type.includes("webp")?"webp":"jpg";const path=`media/${x.uid}.${ext}`;
     setSync(`☁ Uploading ${++up}…`);const res=await putFile(path,await blobB64(blob),"add");
-    rmap.set(x.uid,{uid:x.uid,store:st,char:x.char||DEF,type:x.type||null,prompt:x.prompt||null,pack:x.pack||null,at:x.at||Date.now(),path,fsha:res.content.sha})}}
+    rmap.set(x.uid,{uid:x.uid,store:st,char:x.char||DEF,type:x.type||null,prompt:x.prompt||null,pack:x.pack||null,name:x.name||null,at:x.at||Date.now(),path,fsha:res.content.sha})}}
   for(const it of rmap.values()){if(deleted.has(it.uid)||have.has(it.uid)||delChars.has(it.char))continue;
    setSync(`☁ Downloading ${++down}…`);let blob;try{blob=await gh(`/repos/${GHREPO}/contents/${enc(it.path)}`,{raw:true})}catch(e){if(e.status===404)continue;throw e}
-   const rec={uid:it.uid,char:it.char,at:it.at};if(it.store==="gallery"){Object.assign(rec,{type:it.type,prompt:it.prompt,pack:it.pack,blob})}else rec.data=await toData(blob);
+   const rec={uid:it.uid,char:it.char,at:it.at};if(it.name)rec.name=it.name;if(it.store==="gallery"){Object.assign(rec,{type:it.type,prompt:it.prompt,pack:it.pack,blob})}else rec.data=await toData(blob);
    await put(it.store,rec)}
   for(const it of[...rmap.values()])if(deleted.has(it.uid)||delChars.has(it.char)){try{await gh(`/repos/${GHREPO}/contents/${enc(it.path)}`,{method:"DELETE",body:JSON.stringify({message:"delete",sha:it.fsha})})}catch{}rmap.delete(it.uid);deleted.add(it.uid)}
   const cmap=new Map((remote.chars||[]).map(c=>[c.id,c]));const remoteHas=cmap.size>0;for(const c of chars){if(c.ph&&!c.upd&&remoteHas)continue;const o=cmap.get(c.id);if(!o||(c.upd||0)>=(o.upd||0))cmap.set(c.id,c)}
@@ -429,8 +441,8 @@ async function sync(){if(!GH||!GHREPO)return;if(syncing){again=true;return}synci
   if(!again){ls.set("pendingDel",JSON.stringify(pend.filter(u=>!deleted.has(u))));ls.set("pendingDelChars","[]")}
   const nameFocus=document.activeElement===$("cName")||document.activeElement===$("cDesc");
   chars=merged;saveChars();if(!chars.some(c=>c.id===cur))cur=chars[0].id;ls.set("curChar",cur);
-  if(!nameFocus){$("cName").value=C().name||"";$("cDesc").value=C().desc||""}
-  await loadRefs();await drawGal();await drawLib("outfits");await drawLib("backgrounds");drawChars();
+  if(!nameFocus&&document.activeElement!==$("cLoc")){$("cName").value=C().name||"";$("cDesc").value=C().desc||"";$("cLoc").value=C().loc||""}locLine();
+  await loadRefs();await drawGal();await drawLib("outfits");await drawLib("backgrounds");await drawLib("products");drawChars();
   setSync("☁ Synced");ls.set("lastSync",String(Date.now()));
  }catch(e){setSync(e.status===401||e.status===403?"☁ Key refused":e.status===404?"☁ Storage not found":"☁ Sync error",true);console.warn(e)}
  finally{syncing=false;if(again){again=false;setTimeout(sync,800)}}}
@@ -458,7 +470,9 @@ $("keyCancel").onclick=()=>$("keyDlg").close();
 $("keySave").onclick=()=>{KEY=$("keyIn").value.trim();ls.set("falKey",KEY);keyUI();$("keyDlg").close()};
 
 // ---------- character ----------
-$("cName").value=C().name||"";$("cDesc").value=C().desc||"";
+$("cName").value=C().name||"";$("cDesc").value=C().desc||"";$("cLoc").value=C().loc||"";
+$("cLoc").oninput=e=>{C().loc=e.target.value;C().upd=Date.now();delete C().ph;saveChars();locLine();scheduleSync(4000)};
+function locLine(){const l=(C().loc||"").trim();$("locLine").innerHTML=l?`📍 ${esc(l)} <button class="pill" id="locEdit" style="min-height:30px;margin-left:6px">Change</button>`:`📍 No city set <button class="pill" id="locEdit" style="min-height:30px;margin-left:6px">Set city</button>`;$("locEdit").onclick=()=>{view("character");$("cLoc").focus()}}
 $("cName").oninput=e=>{C().name=e.target.value;C().upd=Date.now();delete C().ph;saveChars();drawChars();scheduleSync(4000)};
 $("cDesc").oninput=e=>{C().desc=e.target.value;C().upd=Date.now();saveChars();scheduleSync(4000)};
 const who=()=>$("cName").value.trim()||"the woman";
@@ -481,13 +495,13 @@ $("analyzeBtn").onclick=async()=>{if(!KEY){$("keyBtn").click();return}if(!refs.l
  }catch(e){$("anStatus").textContent=errText(e)}finally{b.disabled=false}};
 
 // ---------- outfits & backgrounds ----------
-const lib={outfits:[],backgrounds:[]},sel={outfits:null,backgrounds:null};let libTarget="outfits";
+const lib={outfits:[],backgrounds:[],products:[]},sel={outfits:null,backgrounds:null,products:null};let libTarget="outfits";
 async function drawLib(kind){lib[kind]=await allC(kind);if(!lib[kind].some(x=>x.id===sel[kind]))sel[kind]=null;
- $(kind).innerHTML=lib[kind].map(x=>`<div class="th" data-id="${x.id}" role="button" tabindex="0" aria-pressed="${x.id===sel[kind]}"><img src="${x.data}" alt=""><button class="x" data-id="${x.id}" aria-label="Remove">×</button></div>`).join("")+'<button class="th add">+ Add</button>';
+ $(kind).innerHTML=lib[kind].map(x=>`<div class="th" data-id="${x.id}" role="button" tabindex="0" aria-pressed="${x.id===sel[kind]}"><img src="${x.data}" alt="">${x.name?`<span style="position:absolute;left:0;right:0;bottom:0;padding:4px 6px;font-size:11px;font-weight:700;background:#000a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(x.name)}</span>`:""}<button class="x" data-id="${x.id}" aria-label="Remove">×</button></div>`).join("")+'<button class="th add">+ Add</button>';
  $(kind).querySelectorAll(".th[data-id]").forEach(f=>{const t=()=>{sel[kind]=sel[kind]===+f.dataset.id?null:+f.dataset.id;drawLib(kind)};f.onclick=t;f.onkeydown=e=>{if(e.key==="Enter")t()}});
  $(kind).querySelectorAll(".x").forEach(b=>b.onclick=async e=>{e.stopPropagation();await delRec(kind,lib[kind].find(x=>x.id==+b.dataset.id));drawLib(kind)});
  $(kind).querySelector(".add").onclick=()=>{libTarget=kind;$("libFile").click()};drawTags()}
-$("libFile").onchange=async e=>{let last;for(const f of e.target.files)last=await putC(libTarget,{data:await toData(f)});e.target.value="";if(last!=null)sel[libTarget]=last;drawLib(libTarget)};
+$("libFile").onchange=async e=>{let last;for(const f of e.target.files)last=await putC(libTarget,{data:await toData(f),...(libTarget==="backgrounds"?{name:$("placeName").value.trim()||null}:{})});e.target.value="";if(libTarget==="backgrounds")$("placeName").value="";if(last!=null)sel[libTarget]=last;drawLib(libTarget)};
 const chosen=k=>lib[k].find(x=>x.id===sel[k]);
 
 // ---------- create: packs, styles, shots ----------
@@ -507,7 +521,8 @@ $("recFile").onchange=async e=>{if(e.target.files[0]){recImg=await toData(e.targ
 document.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{const k=b.dataset.c,max=k==="photos"?10:4;cnt[k]=Math.max(0,Math.min(max,cnt[k]+ +b.dataset.d));$(k==="photos"?"nPhotos":"nVideos").textContent=cnt[k];cost()});
 function drawTags(){const t=[];const o=chosen("outfits"),bg=chosen("backgrounds");
  if(o)t.push(["Outfit",o.data,()=>{sel.outfits=null;drawLib("outfits")}]);
- if(bg)t.push(["Background",bg.data,()=>{sel.backgrounds=null;drawLib("backgrounds")}]);
+ if(bg)t.push([bg.name||"Place",bg.data,()=>{sel.backgrounds=null;drawLib("backgrounds")}]);
+ const pr=chosen("products");if(pr)t.push(["Product",pr.data,()=>{sel.products=null;drawLib("products")}]);
  if(like)t.push(["More like this",like,()=>{like=null;drawTags()}]);
  if(startFrame)t.push(["Video start photo",startFrame,()=>{startFrame=null;drawTags();cost()}]);
  $("usingTags").innerHTML=t.map((x,i)=>`<span class="tag"><img src="${x[1]}" alt="">${x[0]}<button data-i="${i}" aria-label="Remove">×</button></span>`).join("");
@@ -532,10 +547,13 @@ const styleNow=()=>`Camera: ${(CAMS[$("oCam").value]||CAMS.iphone)[1]}. ${REAL} 
 async function baseRefs(){const urls=[];for(const r of refs)urls.push(await upload(r.data));const n=urls.length;let extra="";
  const o=chosen("outfits"),bg=chosen("backgrounds");
  if(o){urls.push(await upload(o.data));extra+=` Image ${urls.length} shows an outfit: dress her in exactly this outfit (same garments, colours, fabric and details); ignore any person in that image.`}
- if(bg){urls.push(await upload(bg.data));extra+=` Image ${urls.length} shows a location: place her inside exactly this place with matching light, perspective and realistic shadows.`}
+ if(bg){urls.push(await upload(bg.data));extra+=` Image ${urls.length} shows ${bg.name?`her own place ("${bg.name}")`:"a location"}: place her inside exactly this place, keeping the same room, furniture and decor with matching light, perspective and realistic shadows.`}
+ const pr=chosen("products");if(pr){urls.push(await upload(pr.data));extra+=` Image ${urls.length} shows a brand product. She is ${$("prodHow").value}. Reproduce the product accurately: same shape, proportions, colours, materials, logo and any text on it, at a realistic size. Make it clearly visible and naturally part of the moment, like a real sponsored Instagram post.`}
  if(like){urls.push(await upload(like));extra+=` Image ${urls.length} is an earlier photo of her: keep the same place, outfit and lighting, but use a different natural pose and camera angle.`}
+ const L=mode==="content"&&!bg?locFor(pack):"";if(L)extra+=` LOCATION: this is set in ${L}. Use a real-looking local spot in ${L} with its typical architecture, streets, shops, signs in the local language, local cars and local everyday vibe. Change any place idea below to the closest real equivalent in ${L}.`;
  return{urls,n,o,bg,head:`Images 1 to ${n} all show the same person, ${who()}. Create a new photo of exactly this person: keep her face, facial features, skin, body, hair colour and hairstyle identical to those images. ${$("cDesc").value.trim()}${extra}`}}
-function ideaFor(p,hasOutfit,hasBg){const P=PACKS[p];const st=STYLES[style][1];const place=pick(P.places);
+const locFor=p=>{const l=(C().loc||"").trim();return l&&p!=="Travel"?l:""};
+function ideaFor(p,hasOutfit,hasBg){const P=PACKS[p];const st=STYLES[style][1];const L=locFor(p);const place=pick(P.places)+(L?` in ${L}`:"");
  const parts=[pick(P.acts)+(hasBg?"":`, at ${place}`)];if(!hasOutfit)parts.push(`wearing ${pick(P.outfits)}`);if(st&&!hasOutfit)parts.push(st);parts.push(pick(P.light));
  return parts.join(", ")}
 function shotFor(){const k=shot==="auto"?pick(Object.keys(SHOTS).filter(x=>x!=="auto")):shot;return SHOTS[k]}
@@ -613,7 +631,7 @@ $("lbVid").onclick=async()=>{startFrame=await dataOf(lbList[lbI]);closeLb();setM
 $("lbDel").onclick=async()=>{const b=$("lbDel");if(b.textContent==="Delete"){b.textContent="Tap again to delete";setTimeout(()=>{b.textContent="Delete"},3000);return}
  const it=lbList[lbI];await delRec("gallery",it);lbList.splice(lbI,1);if(lbI>=lbList.length)lbI=lbList.length-1;await drawGal();lbList.length?drawLb():closeLb()};
 
-keyUI();drawPacks();cost();loadRefs().then(drawChars);drawGal();drawLib("outfits");drawLib("backgrounds");if(GH&&GHREPO){setSync("☁ Synced");scheduleSync(500)}
+keyUI();drawPacks();cost();locLine();loadRefs().then(drawChars);drawGal();drawLib("outfits");drawLib("backgrounds");drawLib("products");$("prodHow").value=ls.get("prodHow","wearing exactly this product");if(!$("prodHow").value)$("prodHow").selectedIndex=0;$("prodHow").onchange=e=>ls.set("prodHow",e.target.value);if(GH&&GHREPO){setSync("☁ Synced");scheduleSync(500)}
 }
 </script>
 </body>
