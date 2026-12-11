@@ -413,7 +413,9 @@ async function sync(){if(!GH||!GHREPO)return;if(syncing){again=true;return}synci
    await put(it.store,rec)}
   for(const it of[...rmap.values()])if(deleted.has(it.uid)||delChars.has(it.char)){try{await gh(`/repos/${GHREPO}/contents/${enc(it.path)}`,{method:"DELETE",body:JSON.stringify({message:"delete",sha:it.fsha})})}catch{}rmap.delete(it.uid);deleted.add(it.uid)}
   const cmap=new Map((remote.chars||[]).map(c=>[c.id,c]));const remoteHas=cmap.size>0;for(const c of chars){if(c.ph&&!c.upd&&remoteHas)continue;const o=cmap.get(c.id);if(!o||(c.upd||0)>=(o.upd||0))cmap.set(c.id,c)}
-  let merged=[...cmap.values()].filter(c=>!delChars.has(c.id));if(!merged.length)merged=[{id:DEF,name:"My character",desc:"",upd:Date.now()}];
+  let merged=[...cmap.values()].filter(c=>!delChars.has(c.id));
+  {const used=new Set([...rmap.values()].map(i=>i.char));for(const st of STORES)for(const x of await all(st))used.add(x.char||DEF);
+   const real=merged.filter(c=>!(c.ph&&!c.upd&&!used.has(c.id)));if(real.length)merged=real}if(!merged.length)merged=[{id:DEF,name:"My character",desc:"",upd:Date.now()}];
   const out={v:1,chars:merged,items:[...rmap.values()],deleted:[...deleted].slice(-20000),delChars:[...delChars],updated:Date.now()};
   const body={message:"sync",content:u8b64(new TextEncoder().encode(JSON.stringify(out)))};if(sha)body.sha=sha;
   try{await gh(`/repos/${GHREPO}/contents/db.json`,{method:"PUT",body:JSON.stringify(body)})}catch(e){if(e.status===409||e.status===422){again=true}else throw e}
