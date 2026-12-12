@@ -148,7 +148,7 @@ a{color:var(--acc2)}
 </head>
 <body>
 <header class="top">
-  <div class="logo">Creator <b>AI</b> <span style="font:800 12px Manrope;color:#fff;background:#e5372b;border-radius:999px;padding:2px 7px;vertical-align:middle">v29</span></div>
+  <div class="logo">Creator <b>AI</b> <span style="font:800 12px Manrope;color:#fff;background:#e5372b;border-radius:999px;padding:2px 7px;vertical-align:middle">v31</span></div>
   <div class="row" style="gap:8px;flex-wrap:nowrap"><a class="pill" id="credBtn" href="https://fal.ai/dashboard/billing" target="_blank" rel="noopener" title="fal.ai credit" style="text-decoration:none">💳</a><button class="pill" id="syncBtn" title="Sync">☁ Sync</button><button class="pill key" id="keyBtn">fal.ai key</button></div>
 </header>
 
@@ -258,6 +258,8 @@ a{color:var(--acc2)}
 <section class="view" id="v-gallery" hidden>
   <div class="row" style="justify-content:space-between;margin:6px 0 14px"><h2>Gallery</h2>
    <div class="chips" id="gFilter"><button class="chip" data-f="all" aria-pressed="true">All</button><button class="chip" data-f="photo" aria-pressed="false">Photos</button><button class="chip" data-f="video" aria-pressed="false">Videos</button><button class="chip" data-f="week" aria-pressed="false">Week plan</button><button class="chip" data-f="car" aria-pressed="false">Carousels</button></div></div>
+  <div class="row" style="justify-content:flex-end;margin:-6px 0 10px"><button class="pill" id="selBtn">Select</button></div>
+  <div class="cbar" id="selBar" hidden><span id="selN" class="small" style="flex:1 1 100%">Tap photos or videos to select them.</span><button class="pill key" id="selSave">Save selected</button><button class="pill" id="selAll">Select all</button><button class="pill" id="selDone">Done</button></div>
   <div class="gal" id="gal"></div>
   <p class="small">Saved in this browser on this device. Tap any photo or video to see it big.</p>
 </section>
@@ -310,7 +312,7 @@ a{color:var(--acc2)}
   <div class="bar"><span class="small" id="lbN"></span><button id="lbClose" class="pill">Close</button></div>
   <div class="stage" id="lbStage"></div>
   <div><p class="cap" id="lbCap"></p>
-  <div class="acts"><button class="main" id="lbDl">Download</button><button id="lbLike">More like this</button><button id="lbVid">Make video</button><button id="lbTalk">Make her talk</button><button id="lbCapB">Viral caption</button><button id="lbCar">Carousel</button><button id="lbUp">Upscale 4K</button><button id="lbDel">Delete</button></div></div>
+  <div class="acts"><button class="main" id="lbDl">Save</button><button id="lbLike">More like this</button><button id="lbVid">Make video</button><button id="lbTalk">Make her talk</button><button id="lbCapB">Viral caption</button><button id="lbCar">Carousel</button><button id="lbUp">Upscale 4K</button><button id="lbDel">Delete</button></div></div>
 </div>
 
 <dialog id="talkDlg">
@@ -836,12 +838,18 @@ async function drawGal(){items=(await allC("gallery")).sort((a,b)=>(b.at||0)-(a.
   for(const[k,a]of g){a.sort((x,y)=>x[0]-y[0]);const its=a.map(x=>x[1]);sets.push(its);list.push(...its);h+=`<div class="gh row" style="justify-content:space-between"><b>${esc(k)}</b><button class="pill key" data-set="${sets.length-1}">Share / Download set</button></div>`+its.map(tile).join("")}
   $("gal").innerHTML=h||'<div class="empty">No carousels yet. In Create, tap “Carousel”.</div>';$("gal").querySelectorAll("[data-set]").forEach(b=>b.onclick=()=>shareSet(sets[+b.dataset.set],b))}
  else $("gal").innerHTML=list.length?list.map(tile).join(""):'<div class="empty">Nothing yet. Go to Create and tap Generate.</div>';
+ if(gsel){$("gal").querySelectorAll(".gi[data-id]").forEach(b=>{const n=gsel.indexOf(+b.dataset.id);if(n>=0){b.classList.add("picked");b.insertAdjacentHTML("beforeend",`<span class="sel">✓</span>`)}})}
+ galList=list;
  $("latest").innerHTML=items.length?items.slice(0,12).map(tile).join(""):'<div class="empty" style="grid-column:1/-1">Your new photos and videos appear here.</div>';drawPending();
- for(const g of["gal","latest"]){const L=g==="gal"?list:items.slice(0,12);$(g).querySelectorAll(".gi[data-id]").forEach(b=>{b.onclick=()=>openLb(L,L.findIndex(x=>x.id==+b.dataset.id));const v=b.querySelector("video");if(v){b.onmouseenter=()=>v.play().catch(()=>{});b.onmouseleave=()=>v.pause()}})}}
-async function shareSet(L,btn){if(!L.length)return;const t0=btn?.textContent;if(btn)btn.textContent="Preparing…";
- const files=[];for(const[i,it]of L.entries()){const b=it.blob||await (await fetch(it.url)).blob();const ext=it.type==="video"?"mp4":"jpg";files.push(new File([b],`carousel-${String(i+1).padStart(2,"0")}.${ext}`,{type:b.type||(it.type==="video"?"video/mp4":"image/jpeg")}))}
+ for(const g of["gal","latest"]){const L=g==="gal"?list:items.slice(0,12);$(g).querySelectorAll(".gi[data-id]").forEach(b=>{b.onclick=()=>{if(gsel&&g==="gal"){const id=+b.dataset.id,n=gsel.indexOf(id);n>=0?gsel.splice(n,1):gsel.push(id);drawPick();drawGal();return}openLb(L,L.findIndex(x=>x.id==+b.dataset.id))};const v=b.querySelector("video");if(v){b.onmouseenter=()=>v.play().catch(()=>{});b.onmouseleave=()=>v.pause()}})}}
+let gsel=null,galList=[];function drawPick(){$("selBar").hidden=!gsel;$("selBtn").textContent=gsel?"Cancel":"Select";if(gsel)$("selN").textContent=gsel.length?`${gsel.length} selected.`:"Tap photos or videos to select them."}
+$("selBtn").onclick=()=>{gsel=gsel?null:[];drawPick();drawGal()};$("selDone").onclick=()=>{gsel=null;drawPick();drawGal()};
+$("selAll").onclick=()=>{gsel=galList.map(i=>i.id);drawPick();drawGal()};
+$("selSave").onclick=()=>{const L=gsel.map(id=>items.find(i=>i.id===id)).filter(Boolean);if(L.length)shareSet(L,$("selSave"),"creator-ai")};
+async function shareSet(L,btn,prefix="carousel"){if(!L.length)return;const t0=btn?.textContent;if(btn)btn.textContent="Preparing…";
+ const files=[];for(const[i,it]of L.entries()){const b=it.blob||await (await fetch(it.url)).blob();const ext=it.type==="video"?"mp4":"jpg";files.push(new File([b],`${prefix}-${String(i+1).padStart(2,"0")}.${ext}`,{type:b.type||(it.type==="video"?"video/mp4":"image/jpeg")}))}
  const done=()=>{if(btn)btn.textContent=t0};
- try{if(navigator.canShare&&navigator.canShare({files})){await navigator.share({files});done();return}}catch(e){if(e?.name==="AbortError"){done();return}}
+ try{if(matchMedia("(pointer:coarse)").matches&&navigator.canShare&&navigator.canShare({files})){await navigator.share({files});done();return}}catch(e){if(e?.name==="AbortError"){done();return}}
  for(const f of files){const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();a.remove();await new Promise(r=>setTimeout(r,400))}done()}
 $("gFilter").querySelectorAll("button[data-f]").forEach(b=>b.onclick=()=>{filter=b.dataset.f;$("gFilter").querySelectorAll("button").forEach(x=>x.dataset.f&&x.setAttribute("aria-pressed",x===b));drawGal()});
 function openLb(list,i){lbList=list;lbI=i;drawLb();$("lb").hidden=false;document.body.style.overflow="hidden"}
@@ -855,7 +863,10 @@ let tx0=null;$("lbStage").addEventListener("touchstart",e=>{tx0=e.touches[0].cli
 $("lbStage").addEventListener("touchend",e=>{if(tx0==null)return;const dx=e.changedTouches[0].clientX-tx0;tx0=null;if(Math.abs(dx)>50&&lbList.length>1){lbI=(lbI+(dx<0?1:-1)+lbList.length)%lbList.length;drawLb()}});
 document.addEventListener("keydown",e=>{if($("lb").hidden)return;if(e.key==="Escape")closeLb();if(e.key==="ArrowRight"){lbI=(lbI+1)%lbList.length;drawLb()}if(e.key==="ArrowLeft"){lbI=(lbI-1+lbList.length)%lbList.length;drawLb()}});
 $("lbClose").onclick=closeLb;
-$("lbDl").onclick=()=>{const it=lbList[lbI];const a=document.createElement("a");a.href=urlOf(it);a.download=`creator-ai-${it.id}.${it.type==="video"?"mp4":"jpg"}`;if(!it.blob)a.target="_blank";document.body.append(a);a.click();a.remove()};
+$("lbDl").onclick=async()=>{const it=lbList[lbI];const ext=it.type==="video"?"mp4":"jpg";
+ if(matchMedia("(pointer:coarse)").matches&&navigator.canShare){try{const b=it.blob||await (await fetch(it.url)).blob();const f=new File([b],`creator-ai-${it.id}.${ext}`,{type:b.type||(it.type==="video"?"video/mp4":"image/jpeg")});
+  if(navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}catch(e){if(e?.name==="AbortError")return}}
+ const a=document.createElement("a");a.href=urlOf(it);a.download=`creator-ai-${it.id}.${it.type==="video"?"mp4":"jpg"}`;if(!it.blob)a.target="_blank";document.body.append(a);a.click();a.remove()};
 const dataOf=async it=>toData(it.blob||await (await fetch(it.url)).blob());
 $("lbLike").onclick=async()=>{like=await dataOf(lbList[lbI]);closeLb();setMode("content");view("create");drawTags();say("Using this photo for “More like this”. Tap Generate.")};
 $("lbVid").onclick=async()=>{startFrame=await dataOf(lbList[lbI]);closeLb();setMode("content");cnt.photos=0;cnt.videos=Math.max(1,cnt.videos);$("nPhotos").textContent=0;$("nVideos").textContent=cnt.videos;view("create");drawTags();cost();say("This photo will start the video. Tap Generate.")};
@@ -905,7 +916,7 @@ $("lbDel").onclick=async()=>{const b=$("lbDel");if(b.textContent==="Delete"){b.t
 
 async function credits(){if(!KEY)return;try{const r=await fetch("https://api.fal.ai/v1/account/billing?expand=credits",{headers:{Authorization:"Key "+KEY}});if(!r.ok)throw 0;const j=await r.json();const v=j?.credits?.current_balance;if(typeof v==="number"){$("credBtn").textContent="💳 $"+v.toFixed(2);$("credBtn").title="fal.ai credit left. Tap to add more.";$("credBtn").style.color=v<2?"#ff6b5b":""}}catch{$("credBtn").textContent="💳";$("credBtn").title="See your credit on fal.ai"}}
 credits();setInterval(credits,120000);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")credits()});
-const APPV="v29";
+const APPV="v31";
 if(location.protocol.startsWith("http")){const chk=async()=>{try{const t=await (await fetch(location.pathname+"?t="+Date.now(),{cache:"no-store"})).text();const m=t.match(/const APPV="(v\d+)"/);if(m&&m[1]!==APPV&&!document.getElementById("upd")){document.body.insertAdjacentHTML("beforeend",`<button id="upd" style="position:fixed;z-index:60;left:50%;transform:translateX(-50%);top:calc(64px + env(safe-area-inset-top));background:var(--acc);color:#1a0d0a;border-radius:999px;font-weight:800;box-shadow:0 6px 20px #000a">New version ready: tap to update</button>`);$("upd").onclick=()=>location.reload()}}catch{}};chk();setInterval(chk,300000);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")chk()})}
 keyUI();drawPacks();cost();locLine();loadRefs().then(drawChars);drawGal();drawLib("outfits");drawLib("backgrounds");drawLib("products");$("prodHow").value=ls.get("prodHow","wearing exactly this product");if(!$("prodHow").value)$("prodHow").selectedIndex=0;$("prodHow").onchange=e=>ls.set("prodHow",e.target.value);$("qHow").value=$("prodHow").value;if(GH&&GHREPO){setSync("☁ Synced");scheduleSync(500)}
 }
