@@ -124,6 +124,7 @@ details.more[open]{padding-bottom:16px}
 .lb[hidden]{display:none}
 .lb .bar{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;gap:8px}
 .lb .stage{position:relative;display:grid;place-items:center;padding:0 8px;min-height:0;overflow:hidden}
+.lb .stage img{-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
 .lb .stage img,.lb .stage video{max-width:100%;max-height:calc(100dvh - 200px);border-radius:12px;object-fit:contain}
 .lb .nx{position:absolute;top:50%;transform:translateY(-50%);width:48px;height:48px;border-radius:50%;padding:0;background:#fff2;font-size:22px}
 .lb .prev{left:10px}.lb .next{right:10px}
@@ -148,7 +149,7 @@ a{color:var(--acc2)}
 </head>
 <body>
 <header class="top">
-  <div class="logo">Creator <b>AI</b> <span style="font:800 12px Manrope;color:#fff;background:#e5372b;border-radius:999px;padding:2px 7px;vertical-align:middle">v32</span></div>
+  <div class="logo">Creator <b>AI</b> <span style="font:800 12px Manrope;color:#fff;background:#e5372b;border-radius:999px;padding:2px 7px;vertical-align:middle">v33</span></div>
   <div class="row" style="gap:8px;flex-wrap:nowrap"><a class="pill" id="credBtn" href="https://fal.ai/dashboard/billing" target="_blank" rel="noopener" title="fal.ai credit" style="text-decoration:none">💳</a><button class="pill" id="syncBtn" title="Sync">☁ Sync</button><button class="pill key" id="keyBtn">fal.ai key</button></div>
 </header>
 
@@ -843,20 +844,28 @@ async function drawGal(){items=(await allC("gallery")).sort((a,b)=>(b.at||0)-(a.
  if(gsel){$("gal").querySelectorAll(".gi[data-id]").forEach(b=>{const n=gsel.indexOf(+b.dataset.id);if(n>=0){b.classList.add("picked");b.insertAdjacentHTML("beforeend",`<span class="sel">✓</span>`)}})}
  galList=list;
  $("latest").innerHTML=items.length?items.slice(0,12).map(tile).join(""):'<div class="empty" style="grid-column:1/-1">Your new photos and videos appear here.</div>';drawPending();
- for(const g of["gal","latest"]){const L=g==="gal"?list:items.slice(0,12);$(g).querySelectorAll(".gi[data-id]").forEach(b=>{b.onclick=()=>{if(gsel&&g==="gal"){const id=+b.dataset.id,n=gsel.indexOf(id);n>=0?gsel.splice(n,1):gsel.push(id);drawPick();drawGal();return}openLb(L,L.findIndex(x=>x.id==+b.dataset.id))};const v=b.querySelector("video");if(v){b.onmouseenter=()=>v.play().catch(()=>{});b.onmouseleave=()=>v.pause()}})}}
+ for(const g of["gal","latest"]){const L=g==="gal"?list:items.slice(0,12);$(g).querySelectorAll(".gi[data-id]").forEach(b=>{b.onclick=()=>{if(gsel&&g==="gal"){const id=+b.dataset.id,n=gsel.indexOf(id);n>=0?gsel.splice(n,1):(gsel.push(id),fileOf(items.find(x=>x.id===id)).catch(()=>{}));if($("selSave").dataset.t)$("selSave").textContent=$("selSave").dataset.t;drawPick();drawGal();return}openLb(L,L.findIndex(x=>x.id==+b.dataset.id))};const v=b.querySelector("video");if(v){b.onmouseenter=()=>v.play().catch(()=>{});b.onmouseleave=()=>v.pause()}})}}
 let gsel=null,galList=[];function drawPick(){$("selBar").hidden=!gsel;$("selBtn").textContent=gsel?"Cancel":"Select";if(gsel)$("selN").textContent=gsel.length?`${gsel.length} selected.`:"Tap photos or videos to select them."}
 $("selBtn").onclick=()=>{gsel=gsel?null:[];drawPick();drawGal()};$("selDone").onclick=()=>{gsel=null;drawPick();drawGal()};
-$("selAll").onclick=()=>{gsel=galList.map(i=>i.id);drawPick();drawGal()};
+$("selAll").onclick=()=>{gsel=galList.map(i=>i.id);galList.forEach(i=>fileOf(i).catch(()=>{}));drawPick();drawGal()};
 $("selSave").onclick=()=>{const L=gsel.map(id=>items.find(i=>i.id===id)).filter(Boolean);if(L.length)shareSet(L,$("selSave"),"creator-ai")};
-async function shareSet(L,btn,prefix="carousel"){if(!L.length)return;const t0=btn?.textContent;if(btn)btn.textContent="Preparing…";
- const files=[];for(const[i,it]of L.entries()){const b=it.blob||await (await fetch(it.url)).blob();const ext=it.type==="video"?"mp4":"jpg";files.push(new File([b],`${prefix}-${String(i+1).padStart(2,"0")}.${ext}`,{type:b.type||(it.type==="video"?"video/mp4":"image/jpeg")}))}
- const done=()=>{if(btn)btn.textContent=t0};
- try{if(matchMedia("(pointer:coarse)").matches&&navigator.canShare&&navigator.canShare({files})){await navigator.share({files});done();return}}catch(e){if(e?.name==="AbortError"){done();return}}
- for(const f of files){const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();a.remove();await new Promise(r=>setTimeout(r,400))}done()}
+const fileCache=new Map();const isPhone=()=>matchMedia("(pointer:coarse)").matches;
+async function fileOf(it){if(fileCache.has(it.id))return fileCache.get(it.id);const b=it.blob||await (await fetch(it.url)).blob();const v=it.type==="video";const f=new File([b],`creator-ai-${it.id}.${v?"mp4":"jpg"}`,{type:b.type||(v?"video/mp4":"image/jpeg")});fileCache.set(it.id,f);return f}
+const SAVE_HELP="Your browser can't save straight to Photos here. Open the photo, press and hold it, then tap “Save to Photos” (iPhone) or “Download image” (Android). Works best in Safari on iPhone or Chrome on Android.";
+function saveFiles(files,note){if(isPhone()&&navigator.share&&navigator.canShare&&navigator.canShare({files})){navigator.share({files}).then(()=>note("Saved. Check your Photos app.")).catch(e=>{if(e?.name!=="AbortError")note(SAVE_HELP)});return}
+ if(isPhone()){note(SAVE_HELP);return}
+ files.forEach((f,k)=>setTimeout(()=>{const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();a.remove()},k*400));note(files.length>1?`Downloading ${files.length} files…`:"Downloading…")}
+async function shareSet(L,btn,prefix="carousel"){if(!L.length)return;const note=t=>{say(t);if($("selN")&&!$("selBar").hidden)$("selN").textContent=t};
+ const ready=L.map(it=>fileCache.get(it.id));
+ if(ready.every(Boolean)){const files=ready.map((f,k)=>new File([f],`${prefix}-${String(k+1).padStart(2,"0")}.${f.name.split(".").pop()}`,{type:f.type}));if(btn)btn.textContent=btn.dataset.t||btn.textContent;saveFiles(files,note);return}
+ if(btn){btn.dataset.t=btn.dataset.t||btn.textContent;btn.textContent="Preparing…";btn.disabled=true}
+ try{await Promise.all(L.map(fileOf))}catch(e){if(btn){btn.textContent=btn.dataset.t;btn.disabled=false}note("Could not prepare the files: "+(e?.message||e));return}
+ if(btn)btn.disabled=false;
+ if(isPhone()){if(btn)btn.textContent=`Tap again to save ${L.length}`}else shareSet(L,btn,prefix)}
 $("gFilter").querySelectorAll("button[data-f]").forEach(b=>b.onclick=()=>{filter=b.dataset.f;$("gFilter").querySelectorAll("button").forEach(x=>x.dataset.f&&x.setAttribute("aria-pressed",x===b));drawGal()});
 function openLb(list,i){lbList=list;lbI=i;drawLb();$("lb").hidden=false;document.body.style.overflow="hidden"}
 function closeLb(){$("lb").hidden=true;document.body.style.overflow="";$("lbStage").innerHTML=""}
-function drawLb(){const it=lbList[lbI];if(!it){closeLb();return}
+function drawLb(){const it=lbList[lbI];if(!it){closeLb();return}fileOf(it).catch(()=>{});$("lbDl").textContent="Save";
  $("lbStage").innerHTML=(it.type==="video"?`<video src="${urlOf(it)}" controls autoplay playsinline loop></video>`:`<img src="${urlOf(it)}" alt="">`)+(lbList.length>1?'<button class="nx prev" aria-label="Previous">‹</button><button class="nx next" aria-label="Next">›</button>':"");
  $("lbCap").textContent=it.prompt||"";$("lbN").textContent=`${lbI+1} / ${lbList.length}`;
  $("lbLike").hidden=$("lbVid").hidden=$("lbCar").hidden=$("lbTalk").hidden=$("lbUp").hidden=it.type!=="photo";$("lbUp").textContent="Upscale 4K";$("lbUp").disabled=false;$("lbDel").textContent="Delete";
@@ -865,10 +874,10 @@ let tx0=null;$("lbStage").addEventListener("touchstart",e=>{tx0=e.touches[0].cli
 $("lbStage").addEventListener("touchend",e=>{if(tx0==null)return;const dx=e.changedTouches[0].clientX-tx0;tx0=null;if(Math.abs(dx)>50&&lbList.length>1){lbI=(lbI+(dx<0?1:-1)+lbList.length)%lbList.length;drawLb()}});
 document.addEventListener("keydown",e=>{if($("lb").hidden)return;if(e.key==="Escape")closeLb();if(e.key==="ArrowRight"){lbI=(lbI+1)%lbList.length;drawLb()}if(e.key==="ArrowLeft"){lbI=(lbI-1+lbList.length)%lbList.length;drawLb()}});
 $("lbClose").onclick=closeLb;
-$("lbDl").onclick=async()=>{const it=lbList[lbI];const ext=it.type==="video"?"mp4":"jpg";
- if(matchMedia("(pointer:coarse)").matches&&navigator.canShare){try{const b=it.blob||await (await fetch(it.url)).blob();const f=new File([b],`creator-ai-${it.id}.${ext}`,{type:b.type||(it.type==="video"?"video/mp4":"image/jpeg")});
-  if(navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}catch(e){if(e?.name==="AbortError")return}}
- const a=document.createElement("a");a.href=urlOf(it);a.download=`creator-ai-${it.id}.${it.type==="video"?"mp4":"jpg"}`;if(!it.blob)a.target="_blank";document.body.append(a);a.click();a.remove()};
+$("lbDl").onclick=async()=>{const it=lbList[lbI],b=$("lbDl");const note=t=>{$("lbCap").textContent=t};const f=fileCache.get(it.id);
+ if(f){b.textContent="Save";saveFiles([f],note);return}
+ b.textContent="Preparing…";try{await fileOf(it)}catch(e){b.textContent="Save";note("Could not prepare the file: "+(e?.message||e));return}
+ if(isPhone())b.textContent="Tap again to save";else{b.textContent="Save";saveFiles([fileCache.get(it.id)],note)}};
 const dataOf=async it=>toData(it.blob||await (await fetch(it.url)).blob());
 $("lbLike").onclick=async()=>{like=await dataOf(lbList[lbI]);closeLb();setMode("content");view("create");drawTags();say("Using this photo for “More like this”. Tap Generate.")};
 $("lbVid").onclick=async()=>{startFrame=await dataOf(lbList[lbI]);closeLb();setMode("content");cnt.photos=0;cnt.videos=Math.max(1,cnt.videos);$("nPhotos").textContent=0;$("nVideos").textContent=cnt.videos;view("create");drawTags();cost();say("This photo will start the video. Tap Generate.")};
@@ -918,7 +927,7 @@ $("lbDel").onclick=async()=>{const b=$("lbDel");if(b.textContent==="Delete"){b.t
 
 async function credits(){if(!KEY)return;try{const r=await fetch("https://api.fal.ai/v1/account/billing?expand=credits",{headers:{Authorization:"Key "+KEY}});if(!r.ok)throw 0;const j=await r.json();const v=j?.credits?.current_balance;if(typeof v==="number"){$("credBtn").textContent="💳 $"+v.toFixed(2);$("credBtn").title="fal.ai credit left. Tap to add more.";$("credBtn").style.color=v<2?"#ff6b5b":""}}catch{$("credBtn").textContent="💳";$("credBtn").title="See your credit on fal.ai"}}
 credits();setInterval(credits,120000);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")credits()});
-const APPV="v32";
+const APPV="v33";
 if(location.protocol.startsWith("http")){const chk=async()=>{try{const t=await (await fetch(location.pathname+"?t="+Date.now(),{cache:"no-store"})).text();const m=t.match(/const APPV="(v\d+)"/);if(m&&m[1]!==APPV&&!document.getElementById("upd")){document.body.insertAdjacentHTML("beforeend",`<button id="upd" style="position:fixed;z-index:60;left:50%;transform:translateX(-50%);top:calc(64px + env(safe-area-inset-top));background:var(--acc);color:#1a0d0a;border-radius:999px;font-weight:800;box-shadow:0 6px 20px #000a">New version ready: tap to update</button>`);$("upd").onclick=()=>location.reload()}}catch{}};chk();setInterval(chk,300000);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")chk()})}
 keyUI();drawPacks();cost();locLine();loadRefs().then(drawChars);drawGal();drawLib("outfits");drawLib("backgrounds");drawLib("products");$("prodHow").value=ls.get("prodHow","wearing exactly this product");if(!$("prodHow").value)$("prodHow").selectedIndex=0;$("prodHow").onchange=e=>ls.set("prodHow",e.target.value);$("qHow").value=$("prodHow").value;if(GH&&GHREPO){setSync("☁ Synced");scheduleSync(500)}
 }
