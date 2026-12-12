@@ -148,7 +148,7 @@ a{color:var(--acc2)}
 </head>
 <body>
 <header class="top">
-  <div class="logo">Creator <b>AI</b> <span style="font:800 12px Manrope;color:#fff;background:#e5372b;border-radius:999px;padding:2px 7px;vertical-align:middle">v25</span></div>
+  <div class="logo">Creator <b>AI</b> <span style="font:800 12px Manrope;color:#fff;background:#e5372b;border-radius:999px;padding:2px 7px;vertical-align:middle">v26</span></div>
   <div class="row" style="gap:8px;flex-wrap:nowrap"><a class="pill" id="credBtn" href="https://fal.ai/dashboard/billing" target="_blank" rel="noopener" title="fal.ai credit" style="text-decoration:none">💳</a><button class="pill" id="syncBtn" title="Sync">☁ Sync</button><button class="pill key" id="keyBtn">fal.ai key</button></div>
 </header>
 
@@ -243,6 +243,7 @@ a{color:var(--acc2)}
    </details>
 
    <div class="go"><button id="goBtn"><span>Generate</span><span class="c" id="goCost">$0.00</span></button></div>
+   <p class="small" id="costLine" style="text-align:center;margin:6px 0 0"></p>
    <div class="status" id="status"></div>
   </div>
 
@@ -673,12 +674,16 @@ function openPlaces(){const L=lib.backgrounds;$("pGrid").innerHTML=L.map(x=>`<bu
  $("pGrid").querySelectorAll("[data-id]").forEach(b=>b.onclick=()=>{sel.backgrounds=+b.dataset.id;if(mode!=="content")$("cpPlace").checked=false;saveSel();drawLib("backgrounds");$("placeDlg").close()});
  $("pGrid").querySelector("[data-add]").onclick=()=>{$("placeDlg").close();libTarget="backgrounds";$("libFile").click()};$("placeDlg").showModal()}
 $("pNone").onclick=()=>{sel.backgrounds=null;saveSel();drawLib("backgrounds");$("placeDlg").close();say("Place removed.")};$("pClose").onclick=()=>$("placeDlg").close();
-function cost(){const q=imgPrice(),vm=$("oVMode").value,vr=VID_PRICE[vm][$("oVRes").value],vd=vDur(vm);
- const extraStarts=vm!=="best"&&!startFrame?Math.max(0,cnt.videos-cnt.photos):0;
- const total=cnt.photos*q+cnt.videos*vd*vr+extraStarts*q;
- $("pPrice").textContent=` about $${q.toFixed(3).replace(/0$/,"")} each`;$("vPrice").textContent=` about $${(vd*vr).toFixed(2)} each`;
- let tot=total;if(mode==="week")tot=7*(cnt.photos*q+cnt.videos*vd*vr+(cnt.videos&&!cnt.photos&&vm!=="best"?q:0));if(mode==="recreate")tot=cnt.photos*q;if(mode==="revideo"){const n=Math.max(1,cnt.videos);tot=n*(Math.min(30,Math.round(recVidDur||5))*MOTION_PRICE+q)}
- $("goCost").textContent="≈ $"+tot.toFixed(2);$("vidCtr").hidden=mode==="recreate"||mode==="carousel"}
+function cost(){const q=imgPrice(),vm=$("oVMode").value,vr=VID_PRICE[vm][$("oVRes").value],vd=vDur(vm),f=x=>"$"+x.toFixed(2);
+ const P=cnt.photos,V=cnt.videos,one=vd*vr;let tot=0,parts=[];
+ if(mode==="recreate"){tot=P*q;parts=[`${P} photo${P==1?"":"s"} × ${f(q)}`]}
+ else if(mode==="carousel"){const n=Math.max(2,P);tot=n*q;parts=[`${n} photos × ${f(q)}`]}
+ else if(mode==="revideo"){const n=Math.max(1,V),d=Math.min(30,Math.round(recVidDur||5)),per=d*MOTION_PRICE+q;tot=n*per;parts=[`${n} video${n==1?"":"s"} × ${f(per)} (${d}s motion + start photo)`]}
+ else{const extra=vm!=="best"&&!startFrame?Math.max(0,V-P):0;const day=P*q+V*one+extra*q;tot=mode==="week"?7*day:day;
+  if(P)parts.push(`${P} photo${P==1?"":"s"} × ${f(q)}`);if(V)parts.push(`${V} video${V==1?"":"s"} × ${f(one)}`);if(extra)parts.push(`${extra} start photo${extra==1?"":"s"} × ${f(q)}`);if(mode==="week")parts=[`7 days × (${parts.join(" + ")||"nothing"})`]}
+ $("pPrice").textContent=` about ${f(q)} each`;$("vPrice").textContent=mode==="revideo"?` about ${f(MOTION_PRICE)} per second of the clip`:` about ${f(one)} each`;
+ $("goCost").textContent="≈ "+f(tot);$("costLine").textContent=parts.length?`Estimate: ${parts.join(" + ")} = ${f(tot)}. The real charge on fal.ai can differ by a few cents.`:"";
+ $("vidCtr").hidden=mode==="recreate"||mode==="carousel"}
 $("oEng").value=ls.get("oEng","nb3");$("oEng").addEventListener("change",e=>ls.set("oEng",e.target.value));
 ["oQual","oVMode","oVRes","oVDur","oEng"].forEach(i=>$(i).onchange=cost);
 $("oVMode").value=ls.get("oVMode2","kstd");if(!$("oVMode").value)$("oVMode").value="kstd";$("oVMode").addEventListener("change",e=>ls.set("oVMode2",e.target.value));
@@ -887,7 +892,7 @@ $("lbDel").onclick=async()=>{const b=$("lbDel");if(b.textContent==="Delete"){b.t
 
 async function credits(){if(!KEY)return;try{const r=await fetch("https://api.fal.ai/v1/account/billing?expand=credits",{headers:{Authorization:"Key "+KEY}});if(!r.ok)throw 0;const j=await r.json();const v=j?.credits?.current_balance;if(typeof v==="number"){$("credBtn").textContent="💳 $"+v.toFixed(2);$("credBtn").title="fal.ai credit left. Tap to add more.";$("credBtn").style.color=v<2?"#ff6b5b":""}}catch{$("credBtn").textContent="💳";$("credBtn").title="See your credit on fal.ai"}}
 credits();setInterval(credits,120000);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")credits()});
-const APPV="v25";
+const APPV="v26";
 if(location.protocol.startsWith("http")){const chk=async()=>{try{const t=await (await fetch(location.pathname+"?t="+Date.now(),{cache:"no-store"})).text();const m=t.match(/const APPV="(v\d+)"/);if(m&&m[1]!==APPV&&!document.getElementById("upd")){document.body.insertAdjacentHTML("beforeend",`<button id="upd" style="position:fixed;z-index:60;left:50%;transform:translateX(-50%);top:calc(64px + env(safe-area-inset-top));background:var(--acc);color:#1a0d0a;border-radius:999px;font-weight:800;box-shadow:0 6px 20px #000a">New version ready: tap to update</button>`);$("upd").onclick=()=>location.reload()}}catch{}};chk();setInterval(chk,300000);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")chk()})}
 keyUI();drawPacks();cost();locLine();loadRefs().then(drawChars);drawGal();drawLib("outfits");drawLib("backgrounds");drawLib("products");$("prodHow").value=ls.get("prodHow","wearing exactly this product");if(!$("prodHow").value)$("prodHow").selectedIndex=0;$("prodHow").onchange=e=>ls.set("prodHow",e.target.value);$("qHow").value=$("prodHow").value;if(GH&&GHREPO){setSync("☁ Synced");scheduleSync(500)}
 }
