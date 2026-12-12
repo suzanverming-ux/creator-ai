@@ -146,7 +146,7 @@ a{color:var(--acc2)}
 </head>
 <body>
 <header class="top">
-  <div class="logo">Creator <b>AI</b> <span style="font:800 12px Manrope;color:#fff;background:#e5372b;border-radius:999px;padding:2px 7px;vertical-align:middle">v21</span></div>
+  <div class="logo">Creator <b>AI</b> <span style="font:800 12px Manrope;color:#fff;background:#e5372b;border-radius:999px;padding:2px 7px;vertical-align:middle">v22</span></div>
   <div class="row" style="gap:8px;flex-wrap:nowrap"><a class="pill" id="credBtn" href="https://fal.ai/dashboard/billing" target="_blank" rel="noopener" title="fal.ai credit" style="text-decoration:none">💳</a><button class="pill" id="syncBtn" title="Sync">☁ Sync</button><button class="pill key" id="keyBtn">fal.ai key</button></div>
 </header>
 
@@ -307,7 +307,7 @@ a{color:var(--acc2)}
   <div class="bar"><span class="small" id="lbN"></span><button id="lbClose" class="pill">Close</button></div>
   <div class="stage" id="lbStage"></div>
   <div><p class="cap" id="lbCap"></p>
-  <div class="acts"><button class="main" id="lbDl">Download</button><button id="lbLike">More like this</button><button id="lbVid">Make video</button><button id="lbTalk">Make her talk</button><button id="lbCapB">Viral caption</button><button id="lbUp">Upscale 4K</button><button id="lbDel">Delete</button></div></div>
+  <div class="acts"><button class="main" id="lbDl">Download</button><button id="lbLike">More like this</button><button id="lbVid">Make video</button><button id="lbTalk">Make her talk</button><button id="lbCapB">Viral caption</button><button id="lbCar">Carousel</button><button id="lbUp">Upscale 4K</button><button id="lbDel">Delete</button></div></div>
 </div>
 
 <dialog id="talkDlg">
@@ -323,6 +323,13 @@ a{color:var(--acc2)}
   <input id="tMood" placeholder="e.g. excited and smiling, like telling a friend a secret">
   <p class="small" id="tCost"></p><p class="small" id="tStat"></p>
   <div class="row" style="margin-top:12px"><button id="tGo" class="pill key">Make video</button><button id="tClose" class="pill">Close</button></div>
+</dialog>
+
+<dialog id="carDlg">
+  <h2>Carousel from this photo</h2>
+  <p class="small">Makes more photos in the same place, with the same outfit and light, but with different poses and angles, like a real Instagram carousel. This photo is the first one.</p>
+  <div class="ctr"><div><b>Photos in the set</b><span class="small" id="cdPrice"></span></div><div class="st"><button id="cdMinus" aria-label="Fewer">−</button><output id="cdN">4</output><button id="cdPlus" aria-label="More">+</button></div></div>
+  <div class="row" style="margin-top:12px"><button id="cdGo" class="pill key">Make carousel</button><button id="cdClose" class="pill">Close</button></div>
 </dialog>
 
 <dialog id="capDlg">
@@ -754,13 +761,13 @@ $("goBtn").onclick=async()=>{
  }catch(e){pending=0;drawPending();say(errText(e),true)}finally{btn.disabled=false;credits()}};
 
 const CAR_SHOTS=["straight-on at eye level, three-quarter body, she looks into the lens: the hero photo of the post","side profile, she looks away from the camera into the distance","a wide shot from further away showing her full body and much more of the place","a candid moment: she laughs and looks away, slightly off-centre, as if a friend took it without warning","a selfie she takes herself with her iPhone at arm's length, slightly from above, friendly smile","a close-up of her face and upper body, soft focus behind","from behind or over her shoulder while she looks at the view, face partly turned","sitting down in a relaxed natural pose","a low angle from below, she looks down at the camera with a confident look","a detail shot: her hands with an accessory or drink, her face partly in frame"];
-async function goCar(n){const btn=$("goBtn");btn.disabled=true;let done=0,fail=0,lastErr;
+async function goCar(n,anchor){const btn=$("goBtn");btn.disabled=true;let done=0,fail=0,lastErr;
  const tick=()=>say(`Making your carousel… ${done} of ${n} done${fail?`, ${fail} failed`:""}. Keep this page open.`);
  try{say("Uploading her photos…");const B=await baseRefs();const custom=$("custom").value.trim();const P0=pack;const sc=custom||ideaFor(P0,!!B.o,!!B.bg);
   const tag=`🎞 Carousel ${new Date().toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}`;
   pending=n;drawPending();tick();
-  const first=await makePhoto(B,sc,["Carousel",CAR_SHOTS[0]],`${tag} · 1/${n} · ${custom?"":P0+": "}${sc}`);done++;pending--;drawPending();tick();
-  const R=B.urls.length+1;const fu=first.url&&/^https?:/.test(first.url)?first.url:await upload(await dataOf(first));
+  const first=anchor?await save("photo",urlOf(anchor),`${tag} · 1/${n} · ${(anchor.prompt||"").replace(/^🎞 Carousel [^·]+· \d+\/\d+ · /,"")}`):await makePhoto(B,sc,["Carousel",CAR_SHOTS[0]],`${tag} · 1/${n} · ${custom?"":P0+": "}${sc}`);if(anchor)first.url=anchor.url;done++;pending--;drawPending();tick();
+  const R=B.urls.length+1;const fu=first.url&&/^https?:/.test(first.url)?first.url:await upload(await dataOf(anchor||first));
   await pool(Array.from({length:n-1},(_,k)=>async()=>{const shot=CAR_SHOTS[(k+1)%CAR_SHOTS.length];
    const head=`${B.head} Image ${R} is the first photo of the same Instagram carousel post. Keep EXACTLY the same place, background, outfit, hair styling, makeup, accessories, lighting, weather and time of day as Image ${R}, as if taken a few seconds or minutes later in the same spot. Change ONLY the pose and camera: ${shot}. Do NOT copy the pose or camera angle of Image ${R}.`;
    try{await makePhoto({...B,urls:[...B.urls,fu],head,recreate:true},"",null,`${tag} · ${k+2}/${n} · ${shot.split(":")[0].split(",")[0]}`);done++}catch(e){fail++;lastErr=e}pending--;drawPending();tick()}),2);
@@ -806,7 +813,7 @@ function closeLb(){$("lb").hidden=true;document.body.style.overflow="";$("lbStag
 function drawLb(){const it=lbList[lbI];if(!it){closeLb();return}
  $("lbStage").innerHTML=(it.type==="video"?`<video src="${urlOf(it)}" controls autoplay playsinline loop></video>`:`<img src="${urlOf(it)}" alt="">`)+(lbList.length>1?'<button class="nx prev" aria-label="Previous">‹</button><button class="nx next" aria-label="Next">›</button>':"");
  $("lbCap").textContent=it.prompt||"";$("lbN").textContent=`${lbI+1} / ${lbList.length}`;
- $("lbLike").hidden=$("lbVid").hidden=$("lbTalk").hidden=$("lbUp").hidden=it.type!=="photo";$("lbUp").textContent="Upscale 4K";$("lbUp").disabled=false;$("lbDel").textContent="Delete";
+ $("lbLike").hidden=$("lbVid").hidden=$("lbCar").hidden=$("lbTalk").hidden=$("lbUp").hidden=it.type!=="photo";$("lbUp").textContent="Upscale 4K";$("lbUp").disabled=false;$("lbDel").textContent="Delete";
  const p=$("lbStage").querySelector(".prev"),n=$("lbStage").querySelector(".next");if(p){p.onclick=()=>{lbI=(lbI-1+lbList.length)%lbList.length;drawLb()};n.onclick=()=>{lbI=(lbI+1)%lbList.length;drawLb()}}}
 let tx0=null;$("lbStage").addEventListener("touchstart",e=>{tx0=e.touches[0].clientX},{passive:true});
 $("lbStage").addEventListener("touchend",e=>{if(tx0==null)return;const dx=e.changedTouches[0].clientX-tx0;tx0=null;if(Math.abs(dx)>50&&lbList.length>1){lbI=(lbI+(dx<0?1:-1)+lbList.length)%lbList.length;drawLb()}});
@@ -853,12 +860,16 @@ TIP: one short tip to get more views (e.g. reply to comments in the first hour)`
   let res,lastE;for(const m of VISION_MODELS){try{res=await ask(m);if((res.data?.output||"").trim())break}catch(e){lastE=e;if(/exhausted|balance|insufficient|402|401|403|unauthori/i.test(String(e?.message||"")+JSON.stringify(e?.body||"")))throw e}}
   if(!res)throw lastE;$("cOut").textContent=res.data.output.trim().replace(/\*\*/g,"");$("cStat").textContent="Tap “Write it” again for another version."}
  catch(e){$("cStat").textContent=errText(e)}finally{b.disabled=false}};
+let cdIt=null,cdN=4;const cdDraw=()=>{$("cdN").textContent=cdN;$("cdPrice").textContent=` ≈ $${((cdN-1)*imgPrice()).toFixed(2)} for ${cdN-1} new`};
+$("lbCar").onclick=()=>{cdIt=lbList[lbI];cdDraw();$("carDlg").showModal()};
+$("cdMinus").onclick=()=>{cdN=Math.max(2,cdN-1);cdDraw()};$("cdPlus").onclick=()=>{cdN=Math.min(10,cdN+1);cdDraw()};$("cdClose").onclick=()=>$("carDlg").close();
+$("cdGo").onclick=()=>{if(!KEY){$("keyBtn").click();return}if($("goBtn").disabled)return;$("carDlg").close();closeLb();view("create");goCar(cdN,cdIt)};
 $("lbDel").onclick=async()=>{const b=$("lbDel");if(b.textContent==="Delete"){b.textContent="Tap again to delete";setTimeout(()=>{b.textContent="Delete"},3000);return}
  const it=lbList[lbI];await delRec("gallery",it);lbList.splice(lbI,1);if(lbI>=lbList.length)lbI=lbList.length-1;await drawGal();lbList.length?drawLb():closeLb()};
 
 async function credits(){if(!KEY)return;try{const r=await fetch("https://api.fal.ai/v1/account/billing?expand=credits",{headers:{Authorization:"Key "+KEY}});if(!r.ok)throw 0;const j=await r.json();const v=j?.credits?.current_balance;if(typeof v==="number"){$("credBtn").textContent="💳 $"+v.toFixed(2);$("credBtn").title="fal.ai credit left. Tap to add more.";$("credBtn").style.color=v<2?"#ff6b5b":""}}catch{$("credBtn").textContent="💳";$("credBtn").title="See your credit on fal.ai"}}
 credits();setInterval(credits,120000);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")credits()});
-const APPV="v21";
+const APPV="v22";
 if(location.protocol.startsWith("http")){const chk=async()=>{try{const t=await (await fetch(location.pathname+"?t="+Date.now(),{cache:"no-store"})).text();const m=t.match(/const APPV="(v\d+)"/);if(m&&m[1]!==APPV&&!document.getElementById("upd")){document.body.insertAdjacentHTML("beforeend",`<button id="upd" style="position:fixed;z-index:60;left:50%;transform:translateX(-50%);top:calc(64px + env(safe-area-inset-top));background:var(--acc);color:#1a0d0a;border-radius:999px;font-weight:800;box-shadow:0 6px 20px #000a">New version ready: tap to update</button>`);$("upd").onclick=()=>location.reload()}}catch{}};chk();setInterval(chk,300000);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")chk()})}
 keyUI();drawPacks();cost();locLine();loadRefs().then(drawChars);drawGal();drawLib("outfits");drawLib("backgrounds");drawLib("products");$("prodHow").value=ls.get("prodHow","wearing exactly this product");if(!$("prodHow").value)$("prodHow").selectedIndex=0;$("prodHow").onchange=e=>ls.set("prodHow",e.target.value);$("qHow").value=$("prodHow").value;if(GH&&GHREPO){setSync("☁ Synced");scheduleSync(500)}
 }
