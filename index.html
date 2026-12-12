@@ -148,7 +148,7 @@ a{color:var(--acc2)}
 </head>
 <body>
 <header class="top">
-  <div class="logo">Creator <b>AI</b> <span style="font:800 12px Manrope;color:#fff;background:#e5372b;border-radius:999px;padding:2px 7px;vertical-align:middle">v24</span></div>
+  <div class="logo">Creator <b>AI</b> <span style="font:800 12px Manrope;color:#fff;background:#e5372b;border-radius:999px;padding:2px 7px;vertical-align:middle">v25</span></div>
   <div class="row" style="gap:8px;flex-wrap:nowrap"><a class="pill" id="credBtn" href="https://fal.ai/dashboard/billing" target="_blank" rel="noopener" title="fal.ai credit" style="text-decoration:none">💳</a><button class="pill" id="syncBtn" title="Sync">☁ Sync</button><button class="pill key" id="keyBtn">fal.ai key</button></div>
 </header>
 
@@ -234,7 +234,7 @@ a{color:var(--acc2)}
        <div><label class="l" for="oEng">Photo engine</label><select id="oEng"><option value="nb3" selected>Ultra real (Nano Banana 3)</option><option value="gpt">GPT Image</option></select></div>
        <div><label class="l" for="oQual">Photo quality</label><select id="oQual"><option value="low">Saver (cheapest)</option><option value="medium">Good</option><option value="high" selected>High</option></select></div>
        <div><label class="l" for="oCam">Camera look</label><select id="oCam"></select></div>
-       <div><label class="l" for="oVMode">Video mode</label><select id="oVMode"><option value="kling" selected>Real (Kling 3 Pro): best quality</option><option value="saver">Saver: cheapest</option><option value="best">Best match: all her photos</option></select></div>
+       <div><label class="l" for="oVMode">Video mode</label><select id="oVMode"><option value="kstd" selected>Real (Kling 3): best value, $0.08/s</option><option value="k25">Budget real (Kling 2.5 Turbo): $0.04/s</option><option value="kling">Real Pro (Kling 3 Pro): sharpest, $0.11/s</option><option value="saver">Saver: cheapest</option><option value="best">Best match: all her photos</option></select></div>
        <div><label class="l" for="oVDur">Video length</label><select id="oVDur"><option value="5" selected>5 seconds</option><option value="8">8 seconds</option><option value="10">10 seconds</option></select></div>
        <div><label class="l" for="oVRes">Video sharpness</label><select id="oVRes"><option value="480P">Saver 480p</option><option value="768P" selected>Normal 768p</option><option value="1080P">HD 1080p</option></select></div>
      </div>
@@ -395,8 +395,9 @@ const IMG_PRICE={low:0.015,medium:0.03,high:0.05};
 const NB3="google/nano-banana-3/edit";const NB3_PRICE={low:0.04,medium:0.04,high:0.07};
 const imgPrice=()=>($("oEng").value==="nb3"?NB3_PRICE:IMG_PRICE)[$("oQual").value];
 const SIZE2AR={portrait_16_9:"9:16",portrait_4_3:"3:4",square_hd:"1:1",landscape_16_9:"16:9"};
-const VID_PRICE={saver:{"480P":0.025,"768P":0.04,"1080P":0.08},best:{"480P":0.05,"768P":0.08,"1080P":0.16},kling:{"480P":0.112,"768P":0.112,"1080P":0.112}};
-const VID_KLING="fal-ai/kling-video/v3/pro/image-to-video";
+const VID_PRICE={saver:{"480P":0.025,"768P":0.04,"1080P":0.08},best:{"480P":0.05,"768P":0.08,"1080P":0.16},kling:{"480P":0.112,"768P":0.112,"1080P":0.112},kstd:{"480P":0.084,"768P":0.084,"1080P":0.084},k25:{"480P":0.042,"768P":0.042,"1080P":0.042}};
+const VID_KLING="fal-ai/kling-video/v3/pro/image-to-video",VID_KSTD="fal-ai/kling-video/v3/standard/image-to-video",VID_K25="fal-ai/kling-video/v2.5-turbo/standard/image-to-video";
+const vDur=vm=>{const d=+$("oVDur").value;return vm==="k25"?(d>5?10:5):d};
 const KEEP="Animate this exact photo. Keep exactly the same place, background, outfit, framing and camera position as the start image for the whole video. Do not change the scene, do not move to another location, do not add new people.";
 const SUBTLE="She moves naturally and subtly to fit the photo: a small genuine smile, slight head and shoulder movement, natural blinking, hair moving softly";
 const NEG="scene change, different location, background change, outfit change, morphing, warping, flicker, distorted face, different face, extra fingers, deformed hands, extra limbs, blur, low quality, cartoon, CGI, plastic skin";
@@ -672,7 +673,7 @@ function openPlaces(){const L=lib.backgrounds;$("pGrid").innerHTML=L.map(x=>`<bu
  $("pGrid").querySelectorAll("[data-id]").forEach(b=>b.onclick=()=>{sel.backgrounds=+b.dataset.id;if(mode!=="content")$("cpPlace").checked=false;saveSel();drawLib("backgrounds");$("placeDlg").close()});
  $("pGrid").querySelector("[data-add]").onclick=()=>{$("placeDlg").close();libTarget="backgrounds";$("libFile").click()};$("placeDlg").showModal()}
 $("pNone").onclick=()=>{sel.backgrounds=null;saveSel();drawLib("backgrounds");$("placeDlg").close();say("Place removed.")};$("pClose").onclick=()=>$("placeDlg").close();
-function cost(){const q=imgPrice(),vm=$("oVMode").value,vr=VID_PRICE[vm][$("oVRes").value],vd=+$("oVDur").value;
+function cost(){const q=imgPrice(),vm=$("oVMode").value,vr=VID_PRICE[vm][$("oVRes").value],vd=vDur(vm);
  const extraStarts=vm!=="best"&&!startFrame?Math.max(0,cnt.videos-cnt.photos):0;
  const total=cnt.photos*q+cnt.videos*vd*vr+extraStarts*q;
  $("pPrice").textContent=` about $${q.toFixed(3).replace(/0$/,"")} each`;$("vPrice").textContent=` about $${(vd*vr).toFixed(2)} each`;
@@ -680,6 +681,7 @@ function cost(){const q=imgPrice(),vm=$("oVMode").value,vr=VID_PRICE[vm][$("oVRe
  $("goCost").textContent="≈ $"+tot.toFixed(2);$("vidCtr").hidden=mode==="recreate"||mode==="carousel"}
 $("oEng").value=ls.get("oEng","nb3");$("oEng").addEventListener("change",e=>ls.set("oEng",e.target.value));
 ["oQual","oVMode","oVRes","oVDur","oEng"].forEach(i=>$(i).onchange=cost);
+$("oVMode").value=ls.get("oVMode2","kstd");if(!$("oVMode").value)$("oVMode").value="kstd";$("oVMode").addEventListener("change",e=>ls.set("oVMode2",e.target.value));
 
 // ---------- generation helpers ----------
 function say(t,err){$("status").textContent=t;$("status").classList.toggle("err",!!err)}
@@ -717,7 +719,8 @@ async function makePhoto(B,scene,shotArr,label){const prompt=B.recreate?`${B.hea
 
 async function makeVideo(frameData,action,B,label){const vm=$("oVMode").value;let model,input;
  const look="Filmed handheld on an iPhone 17 Pro Max, real-life footage. Natural human motion with real weight and momentum, realistic physics for hair and clothes, natural blinking and micro-expressions, consistent face and body proportions in every frame, hands and legs stay anatomically correct, no morphing, no warping, no flicker, not CGI, not animated.";
- if(vm==="kling"){model=VID_KLING;const r0=refs.slice(0,4);input={start_image_url:await upload(frameData),prompt:`${KEEP} The woman is ${who()} (@Element1); keep her face and body exactly the same. ${action}. ${look}`,duration:String(+$("oVDur").value),generate_audio:false,negative_prompt:NEG,cfg_scale:0.6,enable_safety_checker:true};
+ if(vm==="k25"){model=VID_K25;input={image_url:await upload(frameData),prompt:`${KEEP} The woman in the image is ${who()}; keep her face, hair and body exactly the same in every frame. ${action}. ${look}`,duration:String(vDur(vm)),negative_prompt:NEG,cfg_scale:0.6,enable_safety_checker:true}}
+ else if(vm==="kling"||vm==="kstd"){model=vm==="kstd"?VID_KSTD:VID_KLING;const r0=refs.slice(0,4);input={start_image_url:await upload(frameData),prompt:`${KEEP} The woman is ${who()} (@Element1); keep her face and body exactly the same. ${action}. ${look}`,duration:String(+$("oVDur").value),generate_audio:false,negative_prompt:NEG,cfg_scale:0.6,enable_safety_checker:true};
   if(r0.length){input.elements=[{frontal_image_url:await upload(r0[0].data),reference_image_urls:await Promise.all(r0.slice(1).map(x=>upload(x.data)))}]}}
  else if(vm==="saver"){model=VID_CHEAP;input={prompt:`${KEEP} The woman in the image is ${who()}. Keep her face, hair, body and features exactly the same throughout. ${action}. ${look}`,prompt_expansion_mode:"disabled",image_url:await upload(frameData),duration:+$("oVDur").value,resolution:$("oVRes").value,enable_safety_checker:true}}
  else{const urls=B.urls.slice(0,10);model=VID_BEST;input={prompt:`${who()} is the woman shown in ${Array.from({length:Math.min(B.n,10)},(_,i)=>"Image "+(i+1)).join(", ")}. Keep her face, hair and features exactly the same throughout. ${$("cDesc").value.trim()} ${action}. ${look}`,prompt_expansion_mode:"balanced",reference_image_urls:urls,duration:+$("oVDur").value,resolution:$("oVRes").value,aspect_ratio:{"portrait_16_9":"9:16","portrait_4_3":"3:4","square_hd":"1:1","landscape_16_9":"16:9"}[$("oSize").value],enable_safety_checker:true};if(frameData)input.image_url=await upload(frameData)}
@@ -884,7 +887,7 @@ $("lbDel").onclick=async()=>{const b=$("lbDel");if(b.textContent==="Delete"){b.t
 
 async function credits(){if(!KEY)return;try{const r=await fetch("https://api.fal.ai/v1/account/billing?expand=credits",{headers:{Authorization:"Key "+KEY}});if(!r.ok)throw 0;const j=await r.json();const v=j?.credits?.current_balance;if(typeof v==="number"){$("credBtn").textContent="💳 $"+v.toFixed(2);$("credBtn").title="fal.ai credit left. Tap to add more.";$("credBtn").style.color=v<2?"#ff6b5b":""}}catch{$("credBtn").textContent="💳";$("credBtn").title="See your credit on fal.ai"}}
 credits();setInterval(credits,120000);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")credits()});
-const APPV="v24";
+const APPV="v25";
 if(location.protocol.startsWith("http")){const chk=async()=>{try{const t=await (await fetch(location.pathname+"?t="+Date.now(),{cache:"no-store"})).text();const m=t.match(/const APPV="(v\d+)"/);if(m&&m[1]!==APPV&&!document.getElementById("upd")){document.body.insertAdjacentHTML("beforeend",`<button id="upd" style="position:fixed;z-index:60;left:50%;transform:translateX(-50%);top:calc(64px + env(safe-area-inset-top));background:var(--acc);color:#1a0d0a;border-radius:999px;font-weight:800;box-shadow:0 6px 20px #000a">New version ready: tap to update</button>`);$("upd").onclick=()=>location.reload()}}catch{}};chk();setInterval(chk,300000);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")chk()})}
 keyUI();drawPacks();cost();locLine();loadRefs().then(drawChars);drawGal();drawLib("outfits");drawLib("backgrounds");drawLib("products");$("prodHow").value=ls.get("prodHow","wearing exactly this product");if(!$("prodHow").value)$("prodHow").selectedIndex=0;$("prodHow").onchange=e=>ls.set("prodHow",e.target.value);$("qHow").value=$("prodHow").value;if(GH&&GHREPO){setSync("☁ Synced");scheduleSync(500)}
 }
