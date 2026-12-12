@@ -146,7 +146,7 @@ a{color:var(--acc2)}
 </head>
 <body>
 <header class="top">
-  <div class="logo">Creator <b>AI</b> <span style="font:800 12px Manrope;color:#fff;background:#e5372b;border-radius:999px;padding:2px 7px;vertical-align:middle">v22</span></div>
+  <div class="logo">Creator <b>AI</b> <span style="font:800 12px Manrope;color:#fff;background:#e5372b;border-radius:999px;padding:2px 7px;vertical-align:middle">v23</span></div>
   <div class="row" style="gap:8px;flex-wrap:nowrap"><a class="pill" id="credBtn" href="https://fal.ai/dashboard/billing" target="_blank" rel="noopener" title="fal.ai credit" style="text-decoration:none">💳</a><button class="pill" id="syncBtn" title="Sync">☁ Sync</button><button class="pill key" id="keyBtn">fal.ai key</button></div>
 </header>
 
@@ -414,7 +414,7 @@ const STYLES={
  elegant:["Elegant","elegant refined outfit, tailored pieces, classy"],
  oldmoney:["Old money","quiet luxury old-money style: neutral tones, cashmere, loafers, pearls"],
  street:["Streetwear","streetwear: oversized pieces, sneakers, cap"],
- sporty:["Sporty","sporty athleisure look"],
+ sporty:["Sporty","sporty athleisure look, mostly fitted high-waist leggings"],
  boho:["Boho","boho summer style: flowy fabrics, earthy tones, gold jewellery"],
  minimal:["Minimal","minimal outfit in black, white and beige"],
  glam:["Glam","glamorous evening look, satin, statement jewellery, polished makeup"],
@@ -439,7 +439,7 @@ const STYLE_OUTFITS={
  elegant:["a tailored camel coat over a black midi dress and heels","a silk blouse tucked into high-waist wide trousers and pumps","a fitted black midi dress with pearl earrings","a cream blazer dress with nude heels"],
  oldmoney:["a cream cashmere sweater, white straight trousers and loafers","a navy blazer, white shirt, beige chinos and pearls","a pleated tennis skirt with a cable-knit sweater over the shoulders","a beige trench coat over a striped shirt and tailored trousers"],
  street:["baggy cargo pants, an oversized graphic hoodie, a cap and chunky sneakers","wide jeans, a cropped puffer jacket and high-top sneakers","an oversized varsity jacket, a crop top, baggy jeans and sneakers"],
- sporty:["a matching sports bra and high-waist leggings set with running shoes","bike shorts, an oversized sweatshirt and white sneakers","a zip-up track jacket with matching joggers and sneakers","a tennis skirt, a fitted sports tank and white tennis shoes"],
+ sporty:["a matching sports bra and high-waist leggings set in sage green with running shoes","black high-waist leggings, a fitted cropped tank top and white sneakers","high-waist leggings in a soft colour with a matching long-sleeve fitted top and sneakers","black leggings, a cropped zip-up sports jacket and chunky white sneakers","flared yoga leggings, a fitted ribbed crop top and clean sneakers","grey seamless leggings, an oversized sweatshirt and white sneakers","bike shorts, a sports bra and an open oversized shirt with sneakers"],
  boho:["a flowy floral maxi dress with sandals and layered gold necklaces","a white crochet top with a long tiered skirt","a linen wrap dress with woven sandals and a straw bag"],
  minimal:["a black turtleneck, black straight trousers and white sneakers","a white shirt, beige wide trousers and simple loafers","a grey knit dress with white sneakers"],
  glam:["a satin slip dress with strappy heels and statement earrings","a sequin mini dress with heels","a fitted black dress with a faux-fur jacket and heels"],
@@ -566,7 +566,7 @@ function drawLocs(){const L=C().locs||[];$("locList").innerHTML=L.map(x=>`<div c
  $("locList").querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{C().locs=(C().locs||[]).filter(x=>x.id!==b.dataset.del);C().upd=Date.now();saveChars();scheduleSync(2000);drawLocs()});
  const k=locSel(),d=(C().loc||"").trim();const opts=[["def",d?`📍 ${d}`:"📍 Home city (not set)"],...L.map(x=>[x.id,`📍 ${x.n}`]),["any","Anywhere"]];if(!opts.some(o=>o[0]===k))ls.set("locSel_"+cur,"def");
  $("locPick").innerHTML=opts.map(([id,t])=>`<button class="chip" data-l="${id}" aria-pressed="${id===locSel()}">${esc(t)}</button>`).join("");
- $("locPick").querySelectorAll("button").forEach(b=>b.onclick=()=>{ls.set("locSel_"+cur,b.dataset.l);drawLocs();locLine();drawBgPick()})}
+ $("locPick").querySelectorAll("button").forEach(b=>b.onclick=()=>{ls.set("locSel_"+cur,b.dataset.l===locSel()&&b.dataset.l!=="any"?"any":b.dataset.l);locLine();drawBgPick();drawTags()})}
 $("nlAdd").onclick=()=>{const n=$("nlName").value.trim(),p=$("nlPlace").value.trim();if(!n||!p)return;(C().locs=C().locs||[]).push({id:"l"+Date.now(),n,p});C().upd=Date.now();delete C().ph;saveChars();scheduleSync(2000);$("nlName").value=$("nlPlace").value="";drawLocs()};
 function locLine(){drawLocs();const l=curLoc();$("locLine").innerHTML=l?`📍 ${esc(l)} <button class="pill" id="locEdit" style="min-height:30px;margin-left:6px">Change</button>`:(locSel()==="any"?`📍 Anywhere <button class="pill" id="locEdit" style="min-height:30px;margin-left:6px">Saved locations</button>`:`📍 No city set <button class="pill" id="locEdit" style="min-height:30px;margin-left:6px">Set city</button>`);$("locEdit").onclick=()=>{view("character");$("cLoc").focus()}}
 $("cName").oninput=e=>{C().name=e.target.value;C().upd=Date.now();delete C().ph;saveChars();drawChars();scheduleSync(4000)};
@@ -651,11 +651,12 @@ $("recFile").onchange=async e=>{if(e.target.files[0]){recImg=await toData(e.targ
 document.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{const k=b.dataset.c,max=k==="photos"?10:4;cnt[k]=Math.max(0,Math.min(max,cnt[k]+ +b.dataset.d));$(k==="photos"?"nPhotos":"nVideos").textContent=cnt[k];cost()});
 function drawTags(){const t=[];const o=chosen("outfits"),bg=chosen("backgrounds");
  if(o)t.push(["Outfit",o.data,()=>{sel.outfits=null;drawLib("outfits")}]);
- if(bg)t.push([bg.name||"Place",bg.data,()=>{sel.backgrounds=null;drawLib("backgrounds")}]);
+ if(bg)t.push([bg.name||"Place",bg.data,()=>{sel.backgrounds=null;saveSel();drawLib("backgrounds");say("Place removed.")}]);
+ else if(curLoc())t.push([`📍 ${curLoc()}`,"",()=>{ls.set("locSel_"+cur,"any");locLine();drawTags();drawBgPick();say("Location removed: she can be anywhere now.")}]);
  const pr=chosen("products");if(pr)t.push(["Product",pr.data,()=>{sel.products=null;drawLib("products")}]);
  if(like)t.push(["More like this",like,()=>{like=null;drawTags()}]);
  if(startFrame)t.push(["Video start photo",startFrame,()=>{startFrame=null;drawTags();cost()}]);
- $("usingTags").innerHTML=t.map((x,i)=>`<span class="tag"><img src="${x[1]}" alt="">${x[0]}<button data-i="${i}" aria-label="Remove">×</button></span>`).join("");
+ $("usingTags").innerHTML=t.map((x,i)=>`<span class="tag">${x[1]?`<img src="${x[1]}" alt="">`:""}${esc(x[0])}<button data-i="${i}" aria-label="Remove">×</button></span>`).join("");
  $("usingTags").querySelectorAll("button").forEach(b=>b.onclick=t[+b.dataset.i][2])}
 function cost(){const q=imgPrice(),vm=$("oVMode").value,vr=VID_PRICE[vm][$("oVRes").value],vd=+$("oVDur").value;
  const extraStarts=vm!=="best"&&!startFrame?Math.max(0,cnt.videos-cnt.photos):0;
@@ -869,7 +870,7 @@ $("lbDel").onclick=async()=>{const b=$("lbDel");if(b.textContent==="Delete"){b.t
 
 async function credits(){if(!KEY)return;try{const r=await fetch("https://api.fal.ai/v1/account/billing?expand=credits",{headers:{Authorization:"Key "+KEY}});if(!r.ok)throw 0;const j=await r.json();const v=j?.credits?.current_balance;if(typeof v==="number"){$("credBtn").textContent="💳 $"+v.toFixed(2);$("credBtn").title="fal.ai credit left. Tap to add more.";$("credBtn").style.color=v<2?"#ff6b5b":""}}catch{$("credBtn").textContent="💳";$("credBtn").title="See your credit on fal.ai"}}
 credits();setInterval(credits,120000);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")credits()});
-const APPV="v22";
+const APPV="v23";
 if(location.protocol.startsWith("http")){const chk=async()=>{try{const t=await (await fetch(location.pathname+"?t="+Date.now(),{cache:"no-store"})).text();const m=t.match(/const APPV="(v\d+)"/);if(m&&m[1]!==APPV&&!document.getElementById("upd")){document.body.insertAdjacentHTML("beforeend",`<button id="upd" style="position:fixed;z-index:60;left:50%;transform:translateX(-50%);top:calc(64px + env(safe-area-inset-top));background:var(--acc);color:#1a0d0a;border-radius:999px;font-weight:800;box-shadow:0 6px 20px #000a">New version ready: tap to update</button>`);$("upd").onclick=()=>location.reload()}}catch{}};chk();setInterval(chk,300000);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")chk()})}
 keyUI();drawPacks();cost();locLine();loadRefs().then(drawChars);drawGal();drawLib("outfits");drawLib("backgrounds");drawLib("products");$("prodHow").value=ls.get("prodHow","wearing exactly this product");if(!$("prodHow").value)$("prodHow").selectedIndex=0;$("prodHow").onchange=e=>ls.set("prodHow",e.target.value);$("qHow").value=$("prodHow").value;if(GH&&GHREPO){setSync("☁ Synced");scheduleSync(500)}
 }
