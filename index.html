@@ -86,7 +86,9 @@ details.more[open]{padding-bottom:16px}
 .tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .tag{display:flex;align-items:center;gap:8px;background:var(--s2);border-radius:999px;padding:4px 6px 4px 4px;font-size:13px}
 .tag img{width:30px;height:30px;border-radius:50%;object-fit:cover}
-.tag button{min-height:28px;width:28px;padding:0;border-radius:50%;background:var(--s3)}
+.tag button{min-height:34px;width:34px;padding:0;border-radius:50%;background:var(--s3);font-size:18px}
+.tag .pk{width:auto;border-radius:999px;background:none;padding:0 4px;font-size:13px;font-weight:700;color:var(--ink)}
+.pgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.pgrid button{position:relative;aspect-ratio:3/4;border-radius:12px;overflow:hidden;padding:0;border:2px solid transparent;background:var(--s2)}.pgrid button[aria-pressed=true]{border-color:#e5372b}.pgrid img{width:100%;height:100%;object-fit:cover}.pgrid span{position:absolute;left:0;right:0;bottom:0;background:#000a;font-size:11px;font-weight:700;padding:3px}
 /* thumbs */
 .thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
 .th{position:relative;aspect-ratio:3/4;border-radius:14px;overflow:hidden;background:var(--s2);border:3px solid transparent;cursor:pointer}
@@ -146,7 +148,7 @@ a{color:var(--acc2)}
 </head>
 <body>
 <header class="top">
-  <div class="logo">Creator <b>AI</b> <span style="font:800 12px Manrope;color:#fff;background:#e5372b;border-radius:999px;padding:2px 7px;vertical-align:middle">v23</span></div>
+  <div class="logo">Creator <b>AI</b> <span style="font:800 12px Manrope;color:#fff;background:#e5372b;border-radius:999px;padding:2px 7px;vertical-align:middle">v24</span></div>
   <div class="row" style="gap:8px;flex-wrap:nowrap"><a class="pill" id="credBtn" href="https://fal.ai/dashboard/billing" target="_blank" rel="noopener" title="fal.ai credit" style="text-decoration:none">💳</a><button class="pill" id="syncBtn" title="Sync">☁ Sync</button><button class="pill key" id="keyBtn">fal.ai key</button></div>
 </header>
 
@@ -323,6 +325,13 @@ a{color:var(--acc2)}
   <input id="tMood" placeholder="e.g. excited and smiling, like telling a friend a secret">
   <p class="small" id="tCost"></p><p class="small" id="tStat"></p>
   <div class="row" style="margin-top:12px"><button id="tGo" class="pill key">Make video</button><button id="tClose" class="pill">Close</button></div>
+</dialog>
+
+<dialog id="placeDlg">
+  <h2>Choose a place</h2>
+  <p class="small">Your saved places. Pick one, or “No place” so the pack and location decide.</p>
+  <div class="pgrid" id="pGrid"></div>
+  <div class="row" style="margin-top:12px"><button id="pNone" class="pill">No place</button><button id="pClose" class="pill">Close</button></div>
 </dialog>
 
 <dialog id="carDlg">
@@ -651,13 +660,18 @@ $("recFile").onchange=async e=>{if(e.target.files[0]){recImg=await toData(e.targ
 document.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{const k=b.dataset.c,max=k==="photos"?10:4;cnt[k]=Math.max(0,Math.min(max,cnt[k]+ +b.dataset.d));$(k==="photos"?"nPhotos":"nVideos").textContent=cnt[k];cost()});
 function drawTags(){const t=[];const o=chosen("outfits"),bg=chosen("backgrounds");
  if(o)t.push(["Outfit",o.data,()=>{sel.outfits=null;drawLib("outfits")}]);
- if(bg)t.push([bg.name||"Place",bg.data,()=>{sel.backgrounds=null;saveSel();drawLib("backgrounds");say("Place removed.")}]);
- else if(curLoc())t.push([`📍 ${curLoc()}`,"",()=>{ls.set("locSel_"+cur,"any");locLine();drawTags();drawBgPick();say("Location removed: she can be anywhere now.")}]);
+ if(bg)t.push([`🏠 ${bg.name||"Place"} ▾`,bg.data,()=>{sel.backgrounds=null;saveSel();drawLib("backgrounds");say("Place removed.")},1]);
+ else if(lib.backgrounds.length)t.push(["🏠 Choose a saved place ▾","",null,1]);
+ if(!bg&&curLoc())t.push([`📍 ${curLoc()}`,"",()=>{ls.set("locSel_"+cur,"any");locLine();drawTags();drawBgPick();say("Location removed: she can be anywhere now.")}]);
  const pr=chosen("products");if(pr)t.push(["Product",pr.data,()=>{sel.products=null;drawLib("products")}]);
  if(like)t.push(["More like this",like,()=>{like=null;drawTags()}]);
  if(startFrame)t.push(["Video start photo",startFrame,()=>{startFrame=null;drawTags();cost()}]);
- $("usingTags").innerHTML=t.map((x,i)=>`<span class="tag">${x[1]?`<img src="${x[1]}" alt="">`:""}${esc(x[0])}<button data-i="${i}" aria-label="Remove">×</button></span>`).join("");
- $("usingTags").querySelectorAll("button").forEach(b=>b.onclick=t[+b.dataset.i][2])}
+ $("usingTags").innerHTML=t.map((x,i)=>`<span class="tag">${x[1]?`<img src="${x[1]}" alt="">`:""}${x[3]?`<button class="pk" data-pick="1">${esc(x[0])}</button>`:esc(x[0])}${x[2]?`<button data-i="${i}" aria-label="Remove">×</button>`:""}</span>`).join("");
+ $("usingTags").querySelectorAll("button[data-i]").forEach(b=>b.onclick=t[+b.dataset.i][2]);$("usingTags").querySelectorAll("[data-pick]").forEach(b=>b.onclick=openPlaces)}
+function openPlaces(){const L=lib.backgrounds;$("pGrid").innerHTML=L.map(x=>`<button data-id="${x.id}" aria-pressed="${x.id===sel.backgrounds}"><img src="${x.data}" alt="">${x.name?`<span>${esc(x.name)}</span>`:""}</button>`).join("")+'<button data-add="1" style="display:grid;place-items:center;font-weight:700;border:2px dashed var(--s3)">+ Add</button>';
+ $("pGrid").querySelectorAll("[data-id]").forEach(b=>b.onclick=()=>{sel.backgrounds=+b.dataset.id;if(mode!=="content")$("cpPlace").checked=false;saveSel();drawLib("backgrounds");$("placeDlg").close()});
+ $("pGrid").querySelector("[data-add]").onclick=()=>{$("placeDlg").close();libTarget="backgrounds";$("libFile").click()};$("placeDlg").showModal()}
+$("pNone").onclick=()=>{sel.backgrounds=null;saveSel();drawLib("backgrounds");$("placeDlg").close();say("Place removed.")};$("pClose").onclick=()=>$("placeDlg").close();
 function cost(){const q=imgPrice(),vm=$("oVMode").value,vr=VID_PRICE[vm][$("oVRes").value],vd=+$("oVDur").value;
  const extraStarts=vm!=="best"&&!startFrame?Math.max(0,cnt.videos-cnt.photos):0;
  const total=cnt.photos*q+cnt.videos*vd*vr+extraStarts*q;
@@ -870,7 +884,7 @@ $("lbDel").onclick=async()=>{const b=$("lbDel");if(b.textContent==="Delete"){b.t
 
 async function credits(){if(!KEY)return;try{const r=await fetch("https://api.fal.ai/v1/account/billing?expand=credits",{headers:{Authorization:"Key "+KEY}});if(!r.ok)throw 0;const j=await r.json();const v=j?.credits?.current_balance;if(typeof v==="number"){$("credBtn").textContent="💳 $"+v.toFixed(2);$("credBtn").title="fal.ai credit left. Tap to add more.";$("credBtn").style.color=v<2?"#ff6b5b":""}}catch{$("credBtn").textContent="💳";$("credBtn").title="See your credit on fal.ai"}}
 credits();setInterval(credits,120000);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")credits()});
-const APPV="v23";
+const APPV="v24";
 if(location.protocol.startsWith("http")){const chk=async()=>{try{const t=await (await fetch(location.pathname+"?t="+Date.now(),{cache:"no-store"})).text();const m=t.match(/const APPV="(v\d+)"/);if(m&&m[1]!==APPV&&!document.getElementById("upd")){document.body.insertAdjacentHTML("beforeend",`<button id="upd" style="position:fixed;z-index:60;left:50%;transform:translateX(-50%);top:calc(64px + env(safe-area-inset-top));background:var(--acc);color:#1a0d0a;border-radius:999px;font-weight:800;box-shadow:0 6px 20px #000a">New version ready: tap to update</button>`);$("upd").onclick=()=>location.reload()}}catch{}};chk();setInterval(chk,300000);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")chk()})}
 keyUI();drawPacks();cost();locLine();loadRefs().then(drawChars);drawGal();drawLib("outfits");drawLib("backgrounds");drawLib("products");$("prodHow").value=ls.get("prodHow","wearing exactly this product");if(!$("prodHow").value)$("prodHow").selectedIndex=0;$("prodHow").onchange=e=>ls.set("prodHow",e.target.value);$("qHow").value=$("prodHow").value;if(GH&&GHREPO){setSync("☁ Synced");scheduleSync(500)}
 }
