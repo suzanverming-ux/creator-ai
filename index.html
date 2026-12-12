@@ -148,7 +148,7 @@ a{color:var(--acc2)}
 </head>
 <body>
 <header class="top">
-  <div class="logo">Creator <b>AI</b> <span style="font:800 12px Manrope;color:#fff;background:#e5372b;border-radius:999px;padding:2px 7px;vertical-align:middle">v28</span></div>
+  <div class="logo">Creator <b>AI</b> <span style="font:800 12px Manrope;color:#fff;background:#e5372b;border-radius:999px;padding:2px 7px;vertical-align:middle">v29</span></div>
   <div class="row" style="gap:8px;flex-wrap:nowrap"><a class="pill" id="credBtn" href="https://fal.ai/dashboard/billing" target="_blank" rel="noopener" title="fal.ai credit" style="text-decoration:none">💳</a><button class="pill" id="syncBtn" title="Sync">☁ Sync</button><button class="pill key" id="keyBtn">fal.ai key</button></div>
 </header>
 
@@ -656,14 +656,14 @@ $("recVFile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(
  if(d&&(d<2||d>30.5)){say(`This video is ${d.toFixed(0)} seconds. Please use a clip between 2 and 30 seconds (trim it on your phone first).`,true);return}
  recVid=f;recVidDur=d||5;$("recVid").src=url;$("recVid").hidden=false;$("recHint").textContent="Tap to change the video";say("");cost()};
 function drawBgPick(){const bg=chosen("backgrounds");const fromRef=$("cpPlace").checked&&!bg;const what=mode==="revideo"?"video":"photo";
- const opts=[["ref",`From the ${what}`,fromRef],["new","A new place",!fromRef&&!bg],...lib.backgrounds.map(x=>[String(x.id),x.name||"My place",bg&&bg.id===x.id]),["up","+ Upload my background",false]];
+ const opts=[["ref",`From the ${what}`,fromRef],["new","A similar new place",!fromRef&&!bg],...lib.backgrounds.map(x=>[String(x.id),x.name||"My place",bg&&bg.id===x.id]),["up","+ Upload my background",false]];
  $("bgPick").innerHTML=opts.map(o=>`<button class="chip" data-k="${o[0]}" aria-pressed="${!!o[2]}">${esc(o[1])}</button>`).join("");
  $("bgPick").querySelectorAll("button").forEach(b=>b.onclick=()=>{const k=b.dataset.k;
   if(k==="ref"){$("cpPlace").checked=true;sel.backgrounds=null;drawBgPick();drawLib("backgrounds")}
   else if(k==="new"){$("cpPlace").checked=false;sel.backgrounds=null;drawBgPick();drawLib("backgrounds")}
   else if(k==="up"){libTarget="backgrounds";$("libFile").click()}
   else{$("cpPlace").checked=false;sel.backgrounds=+k;drawBgPick();drawLib("backgrounds")}});
- const L=curLoc();$("bgNote").textContent=bg?`She will be in “${bg.name||"your place"}”.`:fromRef?`Same place as the ${what}.`:`A different place${L?" in "+L:""}.`}
+ const L=curLoc();$("bgNote").textContent=bg?`She will be in “${bg.name||"your place"}”.`:fromRef?`Same place as the ${what}.`:`A similar new place: same kind of spot, vibe and light${L?" in "+L:""}, not the exact same.`}
 $("cpPlace").addEventListener("change",()=>{if($("cpPlace").checked&&sel.backgrounds){sel.backgrounds=null;drawLib("backgrounds")}else drawBgPick()});
 $("recDrop").onclick=()=>$(mode==="revideo"?"recVFile":"recFile").click();$("recDrop").onkeydown=e=>{if(e.key==="Enter")$("recDrop").click()};
 $("recFile").onchange=async e=>{if(e.target.files[0]){recImg=await toData(e.target.files[0]);$("recImg").src=recImg;$("recImg").hidden=false;$("recHint").textContent="Tap to change the photo"}e.target.value=""};
@@ -755,7 +755,7 @@ $("goBtn").onclick=async()=>{
   const rules=(R,kind)=>{const isV=kind==="Video";const ref=`${kind} ${R}`;const yes=[],no=[];
     if($("cpPose").checked)yes.push(isV?"the exact moves, dance steps, gestures and timing":"the exact same pose: same body position, arm and leg placement, hand positions, head tilt and where she looks");else no.push(isV?`Do NOT copy the moves from ${ref}; she moves differently and naturally.`:`Do NOT copy the pose from ${ref}; use a different natural pose.`);
     if(B.o)no.push(`Do NOT copy the outfit from ${ref}; she wears the outfit from her outfit image.`);else if($("cpOutfit").checked)yes.push("the outfit");else no.push(`Do NOT copy the outfit from ${ref}; dress her in a different outfit that suits the scene.`);
-    if(B.bg)no.push(`Do NOT use the place or background from ${ref} at all; use only her own place image.`);else if($("cpPlace").checked)yes.push("the place and background");else no.push(`Do NOT use the place or background from ${ref} at all; put her in a completely different place${locFor("x")?" in "+locFor("x"):""}.`);
+    if(B.bg)no.push(`Do NOT use the place or background from ${ref} at all; use only her own place image.`);else if($("cpPlace").checked)yes.push("the place and background");else no.push(`NEW BACKGROUND: do NOT reuse the exact spot from ${ref}; create a SIMILAR but new place of the same kind (e.g. another beach for a beach, another café for a café, another bedroom for a bedroom${locFor("x")?", set in "+locFor("x"):""}), with the same vibe, style, colours, time of day, light direction and composition, so it feels like a matching photo taken somewhere else.`);
     if($("cpLight").checked)yes.push(isV?"the camera movement and framing":"the lighting, colours and camera angle");else no.push(isV?"Use a different, simple handheld camera movement.":`Do NOT copy the lighting or camera angle from ${ref}; use natural light and a different angle.`);
     const notes=$("recNotes").value.trim();
     return`${notes?`CHANGES REQUESTED (most important, apply exactly even if ${ref} shows something else): ${notes}. `:""}${ref} is only an inspiration ${isV?"video":"photo"}. Copy from it: ${yes.length?yes.join(", "):"only the general mood"}. ${no.join(" ")} Her face, skin, hair and body must come only from Images 1 to ${B.n}, never from anyone in ${ref}.`};
@@ -763,7 +763,7 @@ $("goBtn").onclick=async()=>{
    const frame=await firstFrame(recVid);if(!frame)throw new Error("Could not read the first frame of this video. Try another clip (MP4 or MOV).");
    const R=B.urls.length+1;const fUrl=await upload(frame);const ref=`Image ${R}`;const yes=["the exact same pose and body position","the framing and distance from the camera"],no=[];
    if(B.o)no.push(`Do NOT copy the outfit from ${ref}; she wears the outfit from her outfit image.`);else if($("cpOutfit").checked)yes.push("the outfit");else no.push(`Do NOT copy the outfit from ${ref}; dress her in a different outfit that suits the scene.`);
-   if(B.bg)no.push(`Do NOT use the place or background from ${ref} at all; use only her own place image.`);else if($("cpPlace").checked)yes.push("the place and background");else no.push(`Do NOT use the place or background from ${ref} at all; put her in a completely different place${locFor("x")?" in "+locFor("x"):""}.`);
+   if(B.bg)no.push(`Do NOT use the place or background from ${ref} at all; use only her own place image.`);else if($("cpPlace").checked)yes.push("the place and background");else no.push(`NEW BACKGROUND: do NOT reuse the exact spot from ${ref}; create a SIMILAR but new place of the same kind (e.g. another beach for a beach, another café for a café, another bedroom for a bedroom${locFor("x")?", set in "+locFor("x"):""}), with the same vibe, style, colours, time of day, light direction and composition, so it feels like a matching photo taken somewhere else.`);
    if($("cpLight").checked)yes.push("the lighting and colours");
    const head=`${B.head} ${notes?`CHANGES REQUESTED (most important, apply exactly even if ${ref} shows something else): ${notes}. `:""}${ref} is a frame from a video of a DIFFERENT person. Replace that person completely with ${who()}. Copy from ${ref}: ${yes.join(", ")}. ${no.join(" ")} Her face, skin, hair and body must come only from Images 1 to ${B.n}; nothing of the face, hair or body of the person in ${ref} may remain.`;
    const ar=frameWH?nearAR(frameWH):"9:16";const SB={...B,urls:[...B.urls,fUrl],head:head+` Keep the same camera distance and framing as ${ref} so her body lines up with the video, and give her exactly her own body shape and proportions from Images 1 to ${B.n}.`,recreate:true,ar,res:"2K"};
@@ -905,7 +905,7 @@ $("lbDel").onclick=async()=>{const b=$("lbDel");if(b.textContent==="Delete"){b.t
 
 async function credits(){if(!KEY)return;try{const r=await fetch("https://api.fal.ai/v1/account/billing?expand=credits",{headers:{Authorization:"Key "+KEY}});if(!r.ok)throw 0;const j=await r.json();const v=j?.credits?.current_balance;if(typeof v==="number"){$("credBtn").textContent="💳 $"+v.toFixed(2);$("credBtn").title="fal.ai credit left. Tap to add more.";$("credBtn").style.color=v<2?"#ff6b5b":""}}catch{$("credBtn").textContent="💳";$("credBtn").title="See your credit on fal.ai"}}
 credits();setInterval(credits,120000);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")credits()});
-const APPV="v28";
+const APPV="v29";
 if(location.protocol.startsWith("http")){const chk=async()=>{try{const t=await (await fetch(location.pathname+"?t="+Date.now(),{cache:"no-store"})).text();const m=t.match(/const APPV="(v\d+)"/);if(m&&m[1]!==APPV&&!document.getElementById("upd")){document.body.insertAdjacentHTML("beforeend",`<button id="upd" style="position:fixed;z-index:60;left:50%;transform:translateX(-50%);top:calc(64px + env(safe-area-inset-top));background:var(--acc);color:#1a0d0a;border-radius:999px;font-weight:800;box-shadow:0 6px 20px #000a">New version ready: tap to update</button>`);$("upd").onclick=()=>location.reload()}}catch{}};chk();setInterval(chk,300000);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")chk()})}
 keyUI();drawPacks();cost();locLine();loadRefs().then(drawChars);drawGal();drawLib("outfits");drawLib("backgrounds");drawLib("products");$("prodHow").value=ls.get("prodHow","wearing exactly this product");if(!$("prodHow").value)$("prodHow").selectedIndex=0;$("prodHow").onchange=e=>ls.set("prodHow",e.target.value);$("qHow").value=$("prodHow").value;if(GH&&GHREPO){setSync("☁ Synced");scheduleSync(500)}
 }
