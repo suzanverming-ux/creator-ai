@@ -33,7 +33,6 @@ label.l{display:block;font-size:13px;font-weight:600;color:var(--mute);margin:0 
 .logo b{color:var(--acc);font-weight:400}
 .pill{border-radius:999px;min-height:40px;font-size:14px}
 .top .pill{white-space:nowrap;padding:0 12px}.logo{white-space:nowrap}
-@media(max-width:560px){.seg{flex-wrap:wrap}.seg button{flex:1 1 40%;min-height:40px}}
 @media(max-width:430px){.logo{font-size:23px}.top .pill{font-size:13px;min-height:36px}.seg button{font-size:14px;padding:0 8px}}
 .pill.key{background:linear-gradient(90deg,var(--acc),var(--acc2));color:#1a0d0a}
 .nav{position:fixed;z-index:30;left:0;right:0;bottom:0;display:flex;justify-content:space-around;background:var(--s1);border-top:1px solid var(--s3);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
@@ -112,7 +111,7 @@ details.more[open]{padding-bottom:16px}
 .gi .sel{position:absolute;top:6px;right:6px;background:#e5372b;color:#fff;border-radius:999px;min-width:28px;height:28px;font-weight:800;display:grid;place-items:center;font-size:14px;box-shadow:0 2px 8px #0008}
 .gi.picked{outline:3px solid #e5372b;outline-offset:-3px}
 .gh{grid-column:1/-1;margin:14px 0 2px;font-size:15px}
-.cbar[hidden]{display:none}
+.cbar[hidden],.ctr[hidden]{display:none}
 .cbar{position:sticky;bottom:calc(76px + env(safe-area-inset-bottom));z-index:20;display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--s1);border:1px solid var(--s3);border-radius:16px;padding:10px;margin:12px 0}
 .wk{display:grid;gap:6px;margin:6px 0 10px}.wk .d{display:flex;gap:8px;align-items:center}.wk .d b{width:92px;font-size:14px}.wk select{flex:1}
 .gi.wait{background:linear-gradient(100deg,var(--s2) 30%,var(--s3) 50%,var(--s2) 70%);background-size:300% 100%;display:grid;place-items:center;color:var(--mute);font-size:12px;cursor:default}
@@ -142,12 +141,13 @@ a{color:var(--acc2)}
 .av span{max-width:72px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .keyok{color:var(--ok);font-weight:700}
+@media(max-width:560px){.seg{flex-wrap:wrap}.seg button{flex:1 1 30%;min-height:42px}}
 </style>
 </head>
 <body>
 <header class="top">
-  <div class="logo">Creator <b>AI</b> <span style="font:800 12px Manrope;color:#fff;background:#e5372b;border-radius:999px;padding:2px 7px;vertical-align:middle">v19</span></div>
-  <div class="row" style="gap:8px;flex-wrap:nowrap"><button class="pill" id="syncBtn" title="Sync">☁ Sync</button><button class="pill key" id="keyBtn">fal.ai key</button></div>
+  <div class="logo">Creator <b>AI</b> <span style="font:800 12px Manrope;color:#fff;background:#e5372b;border-radius:999px;padding:2px 7px;vertical-align:middle">v21</span></div>
+  <div class="row" style="gap:8px;flex-wrap:nowrap"><a class="pill" id="credBtn" href="https://fal.ai/dashboard/billing" target="_blank" rel="noopener" title="fal.ai credit" style="text-decoration:none">💳</a><button class="pill" id="syncBtn" title="Sync">☁ Sync</button><button class="pill key" id="keyBtn">fal.ai key</button></div>
 </header>
 
 <nav class="nav" aria-label="Main">
@@ -167,9 +167,11 @@ a{color:var(--acc2)}
      <button id="mRecreate" aria-pressed="false">Her in a photo</button>
      <button id="mRevideo" aria-pressed="false">Her in a video</button>
      <button id="mWeek" aria-pressed="false">Week plan</button>
+     <button id="mCar" aria-pressed="false">Carousel</button>
    </div>
 
    <div id="contentBox">
+     <p class="small" id="carNote" hidden style="margin:0 0 10px;color:var(--ink)"><b>Carousel:</b> makes one Instagram post set. All photos are in the same place, with the same outfit and light, but each has a different pose and angle: straight, side, wide, candid, selfie and more. Choose how many photos below (2 to 10). Saved in Gallery under “Carousels”, ready to share.</p>
      <p class="small" id="locLine" style="margin:0 0 10px"></p>
      <h3 style="margin-top:0">Pick a pack</h3>
      <div class="packs" id="packs"></div>
@@ -209,6 +211,8 @@ a{color:var(--acc2)}
      <textarea id="recNotes" placeholder="e.g. make the dress red, add sunglasses"></textarea>
    </div>
 
+   <h3>Location</h3>
+   <div class="chips" id="locPick"></div>
    <details class="more" id="quick" open>
      <summary>Add outfit, place or product</summary>
      <label class="l">Outfit</label><div class="qrow" id="qOutfits"></div>
@@ -250,8 +254,7 @@ a{color:var(--acc2)}
 <!-- ================= GALLERY ================= -->
 <section class="view" id="v-gallery" hidden>
   <div class="row" style="justify-content:space-between;margin:6px 0 14px"><h2>Gallery</h2>
-   <div class="chips" id="gFilter"><button class="chip" data-f="all" aria-pressed="true">All</button><button class="chip" data-f="photo" aria-pressed="false">Photos</button><button class="chip" data-f="video" aria-pressed="false">Videos</button><button class="chip" data-f="week" aria-pressed="false">Week plan</button><button class="chip" id="carBtn" aria-pressed="false">Carousel</button></div></div>
-  <div class="cbar" id="cbar" hidden><span id="cN" class="small" style="flex:1 1 100%">Tap photos or videos in the order you want them in the post.</span><button class="pill key" id="cPrev">Preview</button><button class="pill key" id="cShare">Share / Download</button><button class="pill" id="cClear">Clear</button><button class="pill" id="cDone">Done</button></div>
+   <div class="chips" id="gFilter"><button class="chip" data-f="all" aria-pressed="true">All</button><button class="chip" data-f="photo" aria-pressed="false">Photos</button><button class="chip" data-f="video" aria-pressed="false">Videos</button><button class="chip" data-f="week" aria-pressed="false">Week plan</button><button class="chip" data-f="car" aria-pressed="false">Carousels</button></div></div>
   <div class="gal" id="gal"></div>
   <p class="small">Saved in this browser on this device. Tap any photo or video to see it big.</p>
 </section>
@@ -267,6 +270,9 @@ a{color:var(--acc2)}
      <label class="l" for="cLoc" style="margin-top:12px">Where she lives (country, city)</label>
      <input id="cLoc" placeholder="e.g. Greece, Thessaloniki">
      <p class="small" style="margin:6px 0 0">Photos use real local spots and vibe from here. The Travel pack can still go anywhere.</p>
+     <label class="l" style="margin-top:12px">Saved locations <span class="small">(pick one in Create when you want)</span></label>
+     <div id="locList" style="display:grid;gap:6px"></div>
+     <div class="row" style="margin-top:6px;flex-wrap:nowrap;gap:6px"><input id="nlName" placeholder="Name, e.g. Summer" style="flex:1;min-width:0"><input id="nlPlace" placeholder="Place, e.g. Chalkidiki, Kassandra beach" style="flex:2;min-width:0"><button class="pill key" id="nlAdd">Save</button></div>
      <h3>Reference photos</h3>
      <p class="small" style="margin-top:0">Sent with every request so her face and body stay the same. Clear front, side and full-body photos work best (up to 8).</p>
      <div class="thumbs" id="refs"></div>
@@ -461,7 +467,7 @@ async function drawChars(){const R=await all("refs");for(const c of chars){const
  const h=chars.map(c=>`<button class="av" data-id="${esc(c.id)}" aria-pressed="${c.id===cur}"><span class="ring">${avatars[c.id]?`<img src="${avatars[c.id]}" alt="">`:esc((c.name||"?")[0])}</span><span>${esc(c.name||"Unnamed")}</span></button>`).join("")+'<button class="av" data-new="1"><span class="ring">+</span><span>New</span></button>';
  for(const el of[$("charsC"),$("charsK")]){el.innerHTML=h;el.querySelectorAll(".av").forEach(b=>b.onclick=()=>{if(b.dataset.new){$("ncName").value="";$("charDlg").showModal()}else switchChar(b.dataset.id)})}
  $("charTitle").textContent=C().name||"Unnamed";$("delChar").hidden=chars.length<2}
-async function switchChar(id){cur=id;ls.set("curChar",id);like=null;startFrame=null;sel.outfits=sel.backgrounds=sel.products=null;
+async function switchChar(id){cur=id;ls.set("curChar",id);like=null;startFrame=null;loadSel();
  $("cName").value=C().name||"";$("cDesc").value=C().desc||"";$("cLoc").value=C().loc||"";locLine();$("anStatus").textContent="";
  await loadRefs();await drawGal();await drawLib("outfits");await drawLib("backgrounds");await drawLib("products");drawTags();drawChars()}
 $("ncCancel").onclick=()=>$("charDlg").close();
@@ -549,7 +555,13 @@ $("keySave").onclick=()=>{KEY=$("keyIn").value.trim();ls.set("falKey",KEY);keyUI
 // ---------- character ----------
 $("cName").value=C().name||"";$("cDesc").value=C().desc||"";$("cLoc").value=C().loc||"";
 $("cLoc").oninput=e=>{C().loc=e.target.value;C().upd=Date.now();delete C().ph;saveChars();locLine();scheduleSync(4000)};
-function locLine(){const l=(C().loc||"").trim();$("locLine").innerHTML=l?`📍 ${esc(l)} <button class="pill" id="locEdit" style="min-height:30px;margin-left:6px">Change</button>`:`📍 No city set <button class="pill" id="locEdit" style="min-height:30px;margin-left:6px">Set city</button>`;$("locEdit").onclick=()=>{view("character");$("cLoc").focus()}}
+function drawLocs(){const L=C().locs||[];$("locList").innerHTML=L.map(x=>`<div class="row" style="justify-content:space-between;background:var(--s2);border-radius:12px;padding:6px 10px"><span><b>${esc(x.n)}</b> <span class="small">${esc(x.p)}</span></span><button class="pill" data-del="${x.id}" style="min-height:30px">×</button></div>`).join("")||'<p class="small" style="margin:0">None yet.</p>';
+ $("locList").querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{C().locs=(C().locs||[]).filter(x=>x.id!==b.dataset.del);C().upd=Date.now();saveChars();scheduleSync(2000);drawLocs()});
+ const k=locSel(),d=(C().loc||"").trim();const opts=[["def",d?`📍 ${d}`:"📍 Home city (not set)"],...L.map(x=>[x.id,`📍 ${x.n}`]),["any","Anywhere"]];if(!opts.some(o=>o[0]===k))ls.set("locSel_"+cur,"def");
+ $("locPick").innerHTML=opts.map(([id,t])=>`<button class="chip" data-l="${id}" aria-pressed="${id===locSel()}">${esc(t)}</button>`).join("");
+ $("locPick").querySelectorAll("button").forEach(b=>b.onclick=()=>{ls.set("locSel_"+cur,b.dataset.l);drawLocs();locLine();drawBgPick()})}
+$("nlAdd").onclick=()=>{const n=$("nlName").value.trim(),p=$("nlPlace").value.trim();if(!n||!p)return;(C().locs=C().locs||[]).push({id:"l"+Date.now(),n,p});C().upd=Date.now();delete C().ph;saveChars();scheduleSync(2000);$("nlName").value=$("nlPlace").value="";drawLocs()};
+function locLine(){drawLocs();const l=curLoc();$("locLine").innerHTML=l?`📍 ${esc(l)} <button class="pill" id="locEdit" style="min-height:30px;margin-left:6px">Change</button>`:(locSel()==="any"?`📍 Anywhere <button class="pill" id="locEdit" style="min-height:30px;margin-left:6px">Saved locations</button>`:`📍 No city set <button class="pill" id="locEdit" style="min-height:30px;margin-left:6px">Set city</button>`);$("locEdit").onclick=()=>{view("character");$("cLoc").focus()}}
 $("cName").oninput=e=>{C().name=e.target.value;C().upd=Date.now();delete C().ph;saveChars();drawChars();scheduleSync(4000)};
 $("cDesc").oninput=e=>{C().desc=e.target.value;C().upd=Date.now();saveChars();scheduleSync(4000)};
 const who=()=>$("cName").value.trim()||"the woman";
@@ -573,13 +585,14 @@ $("analyzeBtn").onclick=async()=>{if(!KEY){$("keyBtn").click();return}if(!refs.l
 
 // ---------- outfits & backgrounds ----------
 const lib={outfits:[],backgrounds:[],products:[]},sel={outfits:null,backgrounds:null,products:null};let libTarget="outfits";
-async function drawLib(kind){lib[kind]=await allC(kind);if(!lib[kind].some(x=>x.id===sel[kind]))sel[kind]=null;
+async function drawLib(kind){lib[kind]=await allC(kind);if(lib[kind].length&&!lib[kind].some(x=>x.id===sel[kind]))sel[kind]=null;saveSel();
  $(kind).innerHTML=lib[kind].map(x=>`<div class="th" data-id="${x.id}" role="button" tabindex="0" aria-pressed="${x.id===sel[kind]}"><img src="${x.data}" alt="">${x.name?`<span style="position:absolute;left:0;right:0;bottom:0;padding:4px 6px;font-size:11px;font-weight:700;background:#000a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(x.name)}</span>`:""}<button class="x" data-id="${x.id}" aria-label="Remove">×</button></div>`).join("")+'<button class="th add">+ Add</button>';
  $(kind).querySelectorAll(".th[data-id]").forEach(f=>{const t=()=>{sel[kind]=sel[kind]===+f.dataset.id?null:+f.dataset.id;drawLib(kind)};f.onclick=t;f.onkeydown=e=>{if(e.key==="Enter")t()}});
  $(kind).querySelectorAll(".x").forEach(b=>b.onclick=async e=>{e.stopPropagation();await delRec(kind,lib[kind].find(x=>x.id==+b.dataset.id));drawLib(kind)});
  $(kind).querySelector(".add").onclick=()=>{libTarget=kind;$("libFile").click()};drawTags();drawQuick(kind);if(kind==="backgrounds")drawBgPick()}
 $("libFile").onchange=async e=>{let last;for(const f of e.target.files)last=await putC(libTarget,{data:await toData(f),...(libTarget==="backgrounds"?{name:$("placeName").value.trim()||null}:{})});e.target.value="";if(libTarget==="backgrounds"){$("placeName").value="";$("cpPlace").checked=false}if(last!=null)sel[libTarget]=last;drawLib(libTarget)};
 const chosen=k=>lib[k].find(x=>x.id===sel[k]);
+const saveSel=()=>ls.set("sel_"+cur,JSON.stringify(sel));const loadSel=()=>{try{Object.assign(sel,{outfits:null,backgrounds:null,products:null},JSON.parse(ls.get("sel_"+cur,"{}"))||{})}catch{}};loadSel();
 function drawQuick(kind){const el=$({outfits:"qOutfits",backgrounds:"qBackgrounds",products:"qProducts"}[kind]);
  el.innerHTML=lib[kind].map(x=>`<div class="th" data-id="${x.id}" role="button" tabindex="0" aria-pressed="${x.id===sel[kind]}"><img src="${x.data}" alt="">${x.name?`<span style="position:absolute;left:0;right:0;bottom:0;padding:2px 4px;font-size:10px;font-weight:700;background:#000a;white-space:nowrap;overflow:hidden">${esc(x.name)}</span>`:""}</div>`).join("")+'<button class="th add">+ Add</button>';
  el.querySelectorAll(".th[data-id]").forEach(f=>{const t=()=>{sel[kind]=sel[kind]===+f.dataset.id?null:+f.dataset.id;if(kind==="backgrounds"&&sel[kind])$("cpPlace").checked=false;drawLib(kind)};f.onclick=t;f.onkeydown=e=>{if(e.key==="Enter")t()}});
@@ -598,7 +611,7 @@ function chipRow(el,obj,get,set){el.innerHTML=Object.entries(obj).map(([k,v])=>`
 chipRow($("styles"),STYLES,()=>style,v=>style=v);
 chipRow($("shots"),SHOTS,()=>shot,v=>shot=v);
 $("oCam").innerHTML=Object.entries(CAMS).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join("");$("oCam").value=ls.get("cCam","iphone");$("oCam").onchange=e=>ls.set("cCam",e.target.value);
-function setMode(m){mode=m;$("mWeek").setAttribute("aria-pressed",m==="week");$("weekBox").hidden=m!=="week";if(m==="week")drawWeek();$("mContent").setAttribute("aria-pressed",m==="content");$("mRecreate").setAttribute("aria-pressed",m==="recreate");$("mRevideo").setAttribute("aria-pressed",m==="revideo");
+function setMode(m){const isCar=m==="carousel";mode=m;$("mCar").setAttribute("aria-pressed",isCar);$("carNote").hidden=!isCar;if(isCar){m="content"}$("mWeek").setAttribute("aria-pressed",m==="week");$("weekBox").hidden=m!=="week";if(m==="week")drawWeek();$("mContent").setAttribute("aria-pressed",mode==="content");$("mRecreate").setAttribute("aria-pressed",m==="recreate");$("mRevideo").setAttribute("aria-pressed",m==="revideo");
  const rv=m==="revideo";$("contentBox").hidden=m!=="content";$("recreateBox").hidden=m==="content"||m==="week";$("ctrP").querySelector("b").textContent=m==="week"?"Photos per day":"Photos";$("vidCtr").querySelector("b").textContent=m==="week"?"Videos per day":"Videos";
  $("recTitle").textContent=rv?"Upload any video for inspiration (2–30 seconds)":"Upload any photo for inspiration";
  $("recHint").textContent=rv?(recVid?"Tap to change the video":"Tap to upload a video (a dance, a trend, a walk you like)"):(recImg?"Tap to change the photo":"Tap to upload a photo (a pose, an outfit or a place you like)");
@@ -606,7 +619,7 @@ function setMode(m){mode=m;$("mWeek").setAttribute("aria-pressed",m==="week");$(
  $("lbPose").textContent="Pose";$("cpPose").parentElement.style.display=rv?"none":"";$("soundBox").style.display=rv?"":"none";$("lbLight").textContent=rv?"Light and colours":"Light and camera angle";
  $("recAbout").textContent=rv?"Your selected character does the same moves as the person in the video. Her face and body come only from her own photos: first the app makes her start photo, then it moves her exactly like the video.":"The app makes a brand-new photo of your character inspired by it.";
  $("ctrP").hidden=rv;drawBgPick();cost()}
-$("mContent").onclick=()=>setMode("content");$("mRecreate").onclick=()=>setMode("recreate");$("mRevideo").onclick=()=>setMode("revideo");$("mWeek").onclick=()=>setMode("week");
+$("mContent").onclick=()=>setMode("content");$("mRecreate").onclick=()=>setMode("recreate");$("mRevideo").onclick=()=>setMode("revideo");$("mWeek").onclick=()=>setMode("week");$("mCar").onclick=()=>{setMode("carousel");mode="carousel";cost()};
 let week=[];const DAYN=d=>d.toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"});
 function shuffleWeek(){const ks=Object.keys(PACKS).sort(()=>Math.random()-0.5);week=Array.from({length:7},(_,i)=>ks[i%ks.length])}
 function drawWeek(){if(week.length!==7)shuffleWeek();const t0=new Date();$("wkDays").innerHTML=week.map((p,i)=>{const d=new Date(t0.getTime()+(i+1)*864e5);return`<div class="d"><b>${DAYN(d)}</b><select data-i="${i}" aria-label="Pack for ${DAYN(d)}">${Object.keys(PACKS).map(k=>`<option${k===p?" selected":""}>${esc(k)}</option>`).join("")}</select></div>`}).join("");$("wkDays").querySelectorAll("select").forEach(x=>x.onchange=()=>{week[+x.dataset.i]=x.value})}
@@ -624,7 +637,7 @@ function drawBgPick(){const bg=chosen("backgrounds");const fromRef=$("cpPlace").
   else if(k==="new"){$("cpPlace").checked=false;sel.backgrounds=null;drawBgPick();drawLib("backgrounds")}
   else if(k==="up"){libTarget="backgrounds";$("libFile").click()}
   else{$("cpPlace").checked=false;sel.backgrounds=+k;drawBgPick();drawLib("backgrounds")}});
- const L=(C().loc||"").trim();$("bgNote").textContent=bg?`She will be in “${bg.name||"your place"}”.`:fromRef?`Same place as the ${what}.`:`A different place${L?" in "+L:""}.`}
+ const L=curLoc();$("bgNote").textContent=bg?`She will be in “${bg.name||"your place"}”.`:fromRef?`Same place as the ${what}.`:`A different place${L?" in "+L:""}.`}
 $("cpPlace").addEventListener("change",()=>{if($("cpPlace").checked&&sel.backgrounds){sel.backgrounds=null;drawLib("backgrounds")}else drawBgPick()});
 $("recDrop").onclick=()=>$(mode==="revideo"?"recVFile":"recFile").click();$("recDrop").onkeydown=e=>{if(e.key==="Enter")$("recDrop").click()};
 $("recFile").onchange=async e=>{if(e.target.files[0]){recImg=await toData(e.target.files[0]);$("recImg").src=recImg;$("recImg").hidden=false;$("recHint").textContent="Tap to change the photo"}e.target.value=""};
@@ -642,7 +655,7 @@ function cost(){const q=imgPrice(),vm=$("oVMode").value,vr=VID_PRICE[vm][$("oVRe
  const total=cnt.photos*q+cnt.videos*vd*vr+extraStarts*q;
  $("pPrice").textContent=` about $${q.toFixed(3).replace(/0$/,"")} each`;$("vPrice").textContent=` about $${(vd*vr).toFixed(2)} each`;
  let tot=total;if(mode==="week")tot=7*(cnt.photos*q+cnt.videos*vd*vr+(cnt.videos&&!cnt.photos&&vm!=="best"?q:0));if(mode==="recreate")tot=cnt.photos*q;if(mode==="revideo"){const n=Math.max(1,cnt.videos);tot=n*(Math.min(30,Math.round(recVidDur||5))*MOTION_PRICE+q)}
- $("goCost").textContent="≈ $"+tot.toFixed(2);$("vidCtr").hidden=mode==="recreate"}
+ $("goCost").textContent="≈ $"+tot.toFixed(2);$("vidCtr").hidden=mode==="recreate"||mode==="carousel"}
 $("oEng").value=ls.get("oEng","nb3");$("oEng").addEventListener("change",e=>ls.set("oEng",e.target.value));
 ["oQual","oVMode","oVRes","oVDur","oEng"].forEach(i=>$(i).onchange=cost);
 
@@ -658,22 +671,24 @@ const styleNow=()=>`Camera: ${(CAMS[$("oCam").value]||CAMS.iphone)[1]}. ${REAL} 
 async function baseRefs(){const urls=[];for(const r of refs)urls.push(await upload(r.data));const n=urls.length;let extra="";
  const o=chosen("outfits"),bg=chosen("backgrounds");
  if(o){urls.push(await upload(o.data));extra+=` Image ${urls.length} shows an outfit: dress her in exactly this outfit (same garments, colours, fabric and details); ignore any person in that image.`}
- if(bg){urls.push(await upload(bg.data));extra+=` Image ${urls.length} shows ${bg.name?`her own place ("${bg.name}")`:"a location"}: place her inside exactly this place, keeping the same room, furniture and decor with matching light, perspective and realistic shadows.`}
+ let bgN=0;if(bg){urls.push(await upload(bg.data));bgN=urls.length;extra+=` Image ${urls.length} shows ${bg.name?`her own place ("${bg.name}")`:"a location"}: place her inside exactly this place, keeping the same room, furniture and decor with matching light, perspective and realistic shadows.`}
  const pr=chosen("products");if(pr){urls.push(await upload(pr.data));extra+=` Image ${urls.length} shows a brand product. She is ${$("prodHow").value}. Reproduce the product accurately: same shape, proportions, colours, materials, logo and any text on it, at a realistic size. Make it clearly visible and naturally part of the moment, like a real sponsored Instagram post.`}
  if(like){urls.push(await upload(like));extra+=` Image ${urls.length} is an earlier photo of her: keep the same place, outfit and lighting, but use a different natural pose and camera angle.`}
- const L=!bg&&(mode==="content"||!$("cpPlace").checked)?locFor(mode==="content"?pack:"x"):"";if(L)extra+=` LOCATION: this is set in ${L}. Use a real-looking local spot in ${L} with its typical architecture, streets, shops, signs in the local language, local cars and local everyday vibe. Change any place idea below to the closest real equivalent in ${L}.`;
- return{urls,n,o,bg,extra,head:`Images 1 to ${n} all show the same person, ${who()}. Create a new photo of exactly this person: keep her face, facial features, skin, body, hair colour and hairstyle identical to those images. ${$("cDesc").value.trim()}${extra}`}}
-const locFor=p=>{const l=(C().loc||"").trim();return l&&p!=="Travel"?l:""};
+ const cm=mode==="content"||mode==="carousel";const L=!bg&&(cm||!$("cpPlace").checked)?locFor(cm?pack:"x"):"";if(L)extra+=` LOCATION: this is set in ${L}. Use a real-looking local spot in ${L} with its typical architecture, streets, shops, signs in the local language, local cars and local everyday vibe. Change any place idea below to the closest real equivalent in ${L}.`;
+ return{urls,n,o,bg,bgN,extra,head:`Images 1 to ${n} all show the same person, ${who()}. Create a new photo of exactly this person: keep her face, facial features, skin, body, hair colour and hairstyle identical to those images. ${$("cDesc").value.trim()}${extra}`}}
+const locSel=()=>ls.get("locSel_"+cur,"def");
+const curLoc=()=>{const k=locSel();if(k==="any")return"";if(k!=="def"){const x=(C().locs||[]).find(l=>l.id===k);if(x)return x.p}return(C().loc||"").trim()};
+const locFor=p=>{const l=curLoc();return l&&(p!=="Travel"||locSel()!=="def")?l:""};
 function ideaFor(p,hasOutfit,hasBg){const P=PACKS[p];const st=STYLES[style][1];const L=locFor(p);const place=pick(P.places)+(L?` in ${L}`:"");
  const parts=[pick(P.acts)+(hasBg?"":/^(next to|in|on|at|by|under|inside)\b/i.test(place)?`, ${place}`:`, at ${place}`)];if(!hasOutfit){if(style!=="auto"&&STYLE_OUTFITS[style])parts.push(`wearing ${pick(STYLE_OUTFITS[style])} (one coherent ${STYLES[style][0].toLowerCase()} outfit from head to toe, nothing else mixed in)`);else parts.push(`wearing ${pick(P.outfits)}`)}parts.push(pick(P.light));if(P.boost)parts.push(P.boost);
  return parts.join(", ")}
 function shotFor(){const k=shot==="auto"?pick(Object.keys(SHOTS).filter(x=>x!=="auto")):shot;return SHOTS[k]}
-const fullPrompt=(head,scene,shotTxt)=>`${head} SCENE (follow exactly, this decides the location): ${scene}. Do not change the location to anywhere else.${shotTxt?" Photo type: "+shotTxt+".":""} ${styleNow()} Single photo, one person, no text, no watermark, no collage.`;
+const fullPrompt=(head,scene,shotTxt,bgN)=>bgN?`LOCATION IS FIXED (most important rule): the photo is taken inside her own place shown in Image ${bgN}. Keep that exact room or spot, with the same walls, furniture, decor, windows and colours. ${head} WHAT SHE DOES there (do not move her anywhere else): ${scene}.${shotTxt?" Photo type: "+shotTxt+".":""} ${styleNow()} Single photo, one person, no text, no watermark, no collage. Remember: the background must be the place from Image ${bgN}, not any other location.`:`${head} SCENE (follow exactly, this decides the location): ${scene}. Do not change the location to anywhere else.${shotTxt?" Photo type: "+shotTxt+".":""} ${styleNow()} Single photo, one person, no text, no watermark, no collage.`;
 
 // placeholders in Latest
 let pending=0;function drawPending(){document.querySelectorAll("#latest .wait").forEach(e=>e.remove());const h=Array.from({length:pending},()=>'<div class="gi wait">Creating…</div>').join("");$("latest").insertAdjacentHTML("afterbegin",h)}
 
-async function makePhoto(B,scene,shotArr,label){const prompt=B.recreate?`${B.head} ${styleNow()} Single photo, one person, no text, no watermark, no collage.`:fullPrompt(B.head,scene,shotArr?.[1]);let res;
+async function makePhoto(B,scene,shotArr,label){const prompt=B.recreate?`${B.head} ${styleNow()} Single photo, one person, no text, no watermark, no collage.`:fullPrompt(B.head,scene,shotArr?.[1],B.bgN);let res;
  if($("oEng").value==="nb3"){try{res=await fal.subscribe(NB3,{input:{prompt,image_urls:B.urls.slice(0,14),aspect_ratio:SIZE2AR[$("oSize").value]||"3:4",resolution:$("oQual").value==="high"?"2K":"1K",num_images:1,output_format:"jpeg"}})}catch(e){if(/exhausted|balance|insufficient|402|401|403|safety|flagged/i.test(String(e?.message)+JSON.stringify(e?.body||"")))throw e;res=null}}
  if(!res)res=await fal.subscribe(IMG_MODEL,{input:{prompt,image_urls:B.urls,image_size:$("oSize").value,quality:$("oQual").value,num_images:1,output_format:"jpeg",enable_safety_checker:true}});
  const im=res.data?.images?.[0];if(!im)throw new Error("No image came back");return save("photo",im.url,label,{pack:mode==="content"&&!/^Inspired/.test(label)?label.split(":")[0]:null})}
@@ -694,6 +709,7 @@ $("goBtn").onclick=async()=>{
  if(mode==="revideo"&&!cnt.videos){cnt.videos=1;$("nVideos").textContent=1}
  const nP=mode==="revideo"?0:cnt.photos,nV=mode==="recreate"?0:cnt.videos;if(!nP&&!nV){say("Choose at least 1 photo or video.",true);return}
  if(mode==="week")return goWeek(nP,nV);
+ if(mode==="carousel")return goCar(Math.max(2,nP));
  const btn=$("goBtn");btn.disabled=true;let done=0,fail=0,lastErr;const total=nP+nV;
  const tick=()=>say(`Creating… ${done} of ${total} done${fail?`, ${fail} failed`:""}. Keep this page open.`);
  try{say("Uploading her photos…");const B=await baseRefs();const custom=$("custom").value.trim();
@@ -735,8 +751,21 @@ $("goBtn").onclick=async()=>{
      await makeVideo(frame,action(),B);done++}catch(e){fail++;lastErr=e}pending--;drawPending();tick()}),2)}
   pending=0;drawPending();if(like){like=null;drawTags()}
   if(!done)say(lastErr?errText(lastErr):"Nothing came back. Try again.",true);else say(`Done: ${done} new in your gallery${fail?`, ${fail} failed (${errText(lastErr)})`:""}. Tap one to see it big.`,false);
- }catch(e){pending=0;drawPending();say(errText(e),true)}finally{btn.disabled=false}};
+ }catch(e){pending=0;drawPending();say(errText(e),true)}finally{btn.disabled=false;credits()}};
 
+const CAR_SHOTS=["straight-on at eye level, three-quarter body, she looks into the lens: the hero photo of the post","side profile, she looks away from the camera into the distance","a wide shot from further away showing her full body and much more of the place","a candid moment: she laughs and looks away, slightly off-centre, as if a friend took it without warning","a selfie she takes herself with her iPhone at arm's length, slightly from above, friendly smile","a close-up of her face and upper body, soft focus behind","from behind or over her shoulder while she looks at the view, face partly turned","sitting down in a relaxed natural pose","a low angle from below, she looks down at the camera with a confident look","a detail shot: her hands with an accessory or drink, her face partly in frame"];
+async function goCar(n){const btn=$("goBtn");btn.disabled=true;let done=0,fail=0,lastErr;
+ const tick=()=>say(`Making your carousel… ${done} of ${n} done${fail?`, ${fail} failed`:""}. Keep this page open.`);
+ try{say("Uploading her photos…");const B=await baseRefs();const custom=$("custom").value.trim();const P0=pack;const sc=custom||ideaFor(P0,!!B.o,!!B.bg);
+  const tag=`🎞 Carousel ${new Date().toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}`;
+  pending=n;drawPending();tick();
+  const first=await makePhoto(B,sc,["Carousel",CAR_SHOTS[0]],`${tag} · 1/${n} · ${custom?"":P0+": "}${sc}`);done++;pending--;drawPending();tick();
+  const R=B.urls.length+1;const fu=first.url&&/^https?:/.test(first.url)?first.url:await upload(await dataOf(first));
+  await pool(Array.from({length:n-1},(_,k)=>async()=>{const shot=CAR_SHOTS[(k+1)%CAR_SHOTS.length];
+   const head=`${B.head} Image ${R} is the first photo of the same Instagram carousel post. Keep EXACTLY the same place, background, outfit, hair styling, makeup, accessories, lighting, weather and time of day as Image ${R}, as if taken a few seconds or minutes later in the same spot. Change ONLY the pose and camera: ${shot}. Do NOT copy the pose or camera angle of Image ${R}.`;
+   try{await makePhoto({...B,urls:[...B.urls,fu],head,recreate:true},"",null,`${tag} · ${k+2}/${n} · ${shot.split(":")[0].split(",")[0]}`);done++}catch(e){fail++;lastErr=e}pending--;drawPending();tick()}),2);
+  pending=0;drawPending();say(`Your carousel is ready: ${done} photos${fail?`, ${fail} failed (${errText(lastErr)})`:""}. See Gallery > Carousels to share them.`,false)}
+ catch(e){pending=0;drawPending();say(errText(e),true)}finally{btn.disabled=false;credits()}}
 async function goWeek(nP,nV){const btn=$("goBtn");btn.disabled=true;let done=0,fail=0,lastErr;const total=7*(nP+nV);
  const tick=()=>say(`Making your week… ${done} of ${total} done${fail?`, ${fail} failed`:""}. Keep this page open.`);
  try{say("Uploading her photos…");const B=await baseRefs();const t0=new Date();const wk="Week of "+DAYN(new Date(t0.getTime()+864e5));const vm=$("oVMode").value;
@@ -747,7 +776,7 @@ async function goWeek(nP,nV){const btn=$("goBtn");btn.disabled=true;let done=0,f
      const act=$("vCustom").value.trim()||(vm==="best"||P==="Viral"?pick(PACKS[P].vid):SUBTLE);await makeVideo(frame,act,B,`${day}: video, ${act}`);done++}catch(e){fail++;lastErr=e}pending--;drawPending();tick()}}),2);
   pending=0;drawPending();
   if(!done)say(lastErr?errText(lastErr):"Nothing came back. Try again.",true);else say(`Your week is ready: ${done} new${fail?`, ${fail} failed (${errText(lastErr)})`:""}. See Gallery > Week plan.`,false);
- }catch(e){pending=0;drawPending();say(errText(e),true)}finally{btn.disabled=false}}
+ }catch(e){pending=0;drawPending();say(errText(e),true)}finally{btn.disabled=false;credits()}}
 
 // ---------- gallery ----------
 const objUrls=new Map();let items=[],filter="all",lbList=[],lbI=0;
@@ -756,22 +785,21 @@ async function save(type,url,prompt,meta={}){let blob=null;try{blob=await (await
 const tile=i=>`<button class="gi" data-id="${i.id}" aria-label="Open">${i.type==="video"?`<video src="${urlOf(i)}" muted playsinline loop preload="metadata"></video><span class="badge">▶ Video</span>`:`<img src="${urlOf(i)}" alt="" loading="lazy">`}</button>`;
 async function drawGal(){items=(await allC("gallery")).sort((a,b)=>(b.at||0)-(a.at||0)||b.id-a.id);
  for(const k of Object.keys(PACKS)){const c=items.find(i=>i.type==="photo"&&i.pack===k);covers[k]=c?urlOf(c):null}drawPacks();
- const WK=/^📅 (Week of [^·]+?) · (Day (\d+)[^·]*?) · /;let list=items.filter(i=>filter==="all"||filter==="week"?(filter==="all"||WK.test(i.prompt||"")):i.type===filter);
+ const WK=/^📅 (Week of [^·]+?) · (Day (\d+)[^·]*?) · /;const CR=/^🎞 (Carousel [^·]+?) · (\d+)\/\d+/;let list=items.filter(i=>filter==="all"?true:filter==="week"?WK.test(i.prompt||""):filter==="car"?CR.test(i.prompt||""):i.type===filter);let sets=[];
  if(filter==="week"){const g=new Map();list.forEach(i=>{const m=i.prompt.match(WK);const k=m[1];if(!g.has(k))g.set(k,new Map());const d=g.get(k);const dk=+m[3];if(!d.has(dk))d.set(dk,{name:m[2]+" · "+i.prompt.match(/ · ([^·:]+):/)?.[1],its:[]});d.get(dk).its.push(i)});
   list=[];let h="";for(const[k,d]of g){h+=`<h3 class="gh">${esc(k)}</h3>`;for(const dk of[...d.keys()].sort((a,b)=>a-b)){const x=d.get(dk);x.its.sort((a,b)=>(a.at||0)-(b.at||0));list.push(...x.its);h+=`<p class="gh small" style="margin:6px 0 0">${esc(x.name)}</p>`+x.its.map(tile).join("")}}
   $("gal").innerHTML=h||'<div class="empty">No week plan yet. In Create, tap “Week plan”.</div>'}
+ else if(filter==="car"){const g=new Map();list.forEach(i=>{const m=i.prompt.match(CR);if(!g.has(m[1]))g.set(m[1],[]);g.get(m[1]).push([+m[2],i])});list=[];let h="";
+  for(const[k,a]of g){a.sort((x,y)=>x[0]-y[0]);const its=a.map(x=>x[1]);sets.push(its);list.push(...its);h+=`<div class="gh row" style="justify-content:space-between"><b>${esc(k)}</b><button class="pill key" data-set="${sets.length-1}">Share / Download set</button></div>`+its.map(tile).join("")}
+  $("gal").innerHTML=h||'<div class="empty">No carousels yet. In Create, tap “Carousel”.</div>';$("gal").querySelectorAll("[data-set]").forEach(b=>b.onclick=()=>shareSet(sets[+b.dataset.set],b))}
  else $("gal").innerHTML=list.length?list.map(tile).join(""):'<div class="empty">Nothing yet. Go to Create and tap Generate.</div>';
- if(car){$("gal").querySelectorAll(".gi[data-id]").forEach(b=>{const n=car.indexOf(+b.dataset.id);if(n>=0){b.classList.add("picked");b.insertAdjacentHTML("beforeend",`<span class="sel">${n+1}</span>`)}})}
  $("latest").innerHTML=items.length?items.slice(0,12).map(tile).join(""):'<div class="empty" style="grid-column:1/-1">Your new photos and videos appear here.</div>';drawPending();
- for(const g of["gal","latest"]){const L=g==="gal"?list:items.slice(0,12);$(g).querySelectorAll(".gi[data-id]").forEach(b=>{b.onclick=()=>{if(car&&g==="gal"){const id=+b.dataset.id,n=car.indexOf(id);n>=0?car.splice(n,1):car.length<20&&car.push(id);drawCar();drawGal();return}openLb(L,L.findIndex(x=>x.id==+b.dataset.id))};const v=b.querySelector("video");if(v){b.onmouseenter=()=>v.play().catch(()=>{});b.onmouseleave=()=>v.pause()}})}}
-let car=null;function drawCar(){$("cbar").hidden=!car;$("carBtn").setAttribute("aria-pressed",!!car);if(car)$("cN").textContent=car.length?`${car.length} selected. The numbers show the order in the post (tap again to remove).`:"Tap photos or videos in the order you want them in the post (up to 20)."}
-const carItems=()=>(car||[]).map(id=>items.find(i=>i.id===id)).filter(Boolean);
-$("carBtn").onclick=()=>{car=car?null:[];drawCar();drawGal()};$("cDone").onclick=()=>{car=null;drawCar();drawGal()};$("cClear").onclick=()=>{car=[];drawCar();drawGal()};
-$("cPrev").onclick=()=>{const L=carItems();if(L.length)openLb(L,0)};
-$("cShare").onclick=async()=>{const L=carItems();if(!L.length)return;$("cN").textContent="Preparing files…";
+ for(const g of["gal","latest"]){const L=g==="gal"?list:items.slice(0,12);$(g).querySelectorAll(".gi[data-id]").forEach(b=>{b.onclick=()=>openLb(L,L.findIndex(x=>x.id==+b.dataset.id));const v=b.querySelector("video");if(v){b.onmouseenter=()=>v.play().catch(()=>{});b.onmouseleave=()=>v.pause()}})}}
+async function shareSet(L,btn){if(!L.length)return;const t0=btn?.textContent;if(btn)btn.textContent="Preparing…";
  const files=[];for(const[i,it]of L.entries()){const b=it.blob||await (await fetch(it.url)).blob();const ext=it.type==="video"?"mp4":"jpg";files.push(new File([b],`carousel-${String(i+1).padStart(2,"0")}.${ext}`,{type:b.type||(it.type==="video"?"video/mp4":"image/jpeg")}))}
- try{if(navigator.canShare&&navigator.canShare({files})){await navigator.share({files});drawCar();return}}catch(e){if(e?.name==="AbortError"){drawCar();return}}
- for(const f of files){const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();a.remove();await new Promise(r=>setTimeout(r,400))}drawCar()};
+ const done=()=>{if(btn)btn.textContent=t0};
+ try{if(navigator.canShare&&navigator.canShare({files})){await navigator.share({files});done();return}}catch(e){if(e?.name==="AbortError"){done();return}}
+ for(const f of files){const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();a.remove();await new Promise(r=>setTimeout(r,400))}done()}
 $("gFilter").querySelectorAll("button[data-f]").forEach(b=>b.onclick=()=>{filter=b.dataset.f;$("gFilter").querySelectorAll("button").forEach(x=>x.dataset.f&&x.setAttribute("aria-pressed",x===b));drawGal()});
 function openLb(list,i){lbList=list;lbI=i;drawLb();$("lb").hidden=false;document.body.style.overflow="hidden"}
 function closeLb(){$("lb").hidden=true;document.body.style.overflow="";$("lbStage").innerHTML=""}
@@ -812,7 +840,7 @@ $("lbCapB").onclick=()=>{capIt=lbList[lbI];$("cLang").value=ls.get("cLang","Gree
 $("cClose").onclick=()=>$("capDlg").close();$("cCopy").onclick=()=>{navigator.clipboard?.writeText($("cOut").textContent);$("cStat").textContent="Copied."};
 $("cGo").onclick=async()=>{if(!KEY){$("cStat").textContent="Add your fal.ai key first.";return}const b=$("cGo");b.disabled=true;ls.set("cLang",$("cLang").value);$("cStat").textContent="Writing…";
  try{const it=capIt;let img;if(it.type==="video"){const bl=it.blob||await (await fetch(it.url)).blob();img=await firstFrame(bl)}else img=await dataOf(it);if(!img)throw new Error("Could not read this file");const url=await upload(img);
-  const L=$("cLang").value,loc=(C().loc||"").trim();
+  const L=$("cLang").value,loc=curLoc();
   const ask=m=>fal.subscribe(VISION,{input:{model:m,image_urls:[url],enable_safety_checker:true,temperature:0.8,max_tokens:700,
    system_prompt:"You are a top social media strategist for Instagram and TikTok creators. You write short, natural, high-engagement copy. Never sexual, never clickbait lies.",
    prompt:`This is a ${it.type==="video"?"frame from a short video":"photo"} for the Instagram/TikTok account of ${who()}, an AI influencer${loc?" based in "+loc:""}. Context: ${(it.prompt||"").slice(0,300)}. Write in ${L}, using exactly these labelled lines and nothing else:
@@ -828,7 +856,9 @@ TIP: one short tip to get more views (e.g. reply to comments in the first hour)`
 $("lbDel").onclick=async()=>{const b=$("lbDel");if(b.textContent==="Delete"){b.textContent="Tap again to delete";setTimeout(()=>{b.textContent="Delete"},3000);return}
  const it=lbList[lbI];await delRec("gallery",it);lbList.splice(lbI,1);if(lbI>=lbList.length)lbI=lbList.length-1;await drawGal();lbList.length?drawLb():closeLb()};
 
-const APPV="v19";
+async function credits(){if(!KEY)return;try{const r=await fetch("https://api.fal.ai/v1/account/billing?expand=credits",{headers:{Authorization:"Key "+KEY}});if(!r.ok)throw 0;const j=await r.json();const v=j?.credits?.current_balance;if(typeof v==="number"){$("credBtn").textContent="💳 $"+v.toFixed(2);$("credBtn").title="fal.ai credit left. Tap to add more.";$("credBtn").style.color=v<2?"#ff6b5b":""}}catch{$("credBtn").textContent="💳";$("credBtn").title="See your credit on fal.ai"}}
+credits();setInterval(credits,120000);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")credits()});
+const APPV="v21";
 if(location.protocol.startsWith("http")){const chk=async()=>{try{const t=await (await fetch(location.pathname+"?t="+Date.now(),{cache:"no-store"})).text();const m=t.match(/const APPV="(v\d+)"/);if(m&&m[1]!==APPV&&!document.getElementById("upd")){document.body.insertAdjacentHTML("beforeend",`<button id="upd" style="position:fixed;z-index:60;left:50%;transform:translateX(-50%);top:calc(64px + env(safe-area-inset-top));background:var(--acc);color:#1a0d0a;border-radius:999px;font-weight:800;box-shadow:0 6px 20px #000a">New version ready: tap to update</button>`);$("upd").onclick=()=>location.reload()}}catch{}};chk();setInterval(chk,300000);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")chk()})}
 keyUI();drawPacks();cost();locLine();loadRefs().then(drawChars);drawGal();drawLib("outfits");drawLib("backgrounds");drawLib("products");$("prodHow").value=ls.get("prodHow","wearing exactly this product");if(!$("prodHow").value)$("prodHow").selectedIndex=0;$("prodHow").onchange=e=>ls.set("prodHow",e.target.value);$("qHow").value=$("prodHow").value;if(GH&&GHREPO){setSync("☁ Synced");scheduleSync(500)}
 }
