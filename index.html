@@ -149,7 +149,7 @@ a{color:var(--acc2)}
 </head>
 <body>
 <header class="top">
-  <div class="logo">Creator <b>AI</b> <span style="font:800 12px Manrope;color:#fff;background:#e5372b;border-radius:999px;padding:2px 7px;vertical-align:middle">v33</span></div>
+  <div class="logo">Creator <b>AI</b> <span style="font:800 12px Manrope;color:#fff;background:#e5372b;border-radius:999px;padding:2px 7px;vertical-align:middle">v34</span></div>
   <div class="row" style="gap:8px;flex-wrap:nowrap"><a class="pill" id="credBtn" href="https://fal.ai/dashboard/billing" target="_blank" rel="noopener" title="fal.ai credit" style="text-decoration:none">💳</a><button class="pill" id="syncBtn" title="Sync">☁ Sync</button><button class="pill key" id="keyBtn">fal.ai key</button></div>
 </header>
 
@@ -313,7 +313,7 @@ a{color:var(--acc2)}
   <div class="bar"><span class="small" id="lbN"></span><button id="lbClose" class="pill">Close</button></div>
   <div class="stage" id="lbStage"></div>
   <div><p class="cap" id="lbCap"></p>
-  <div class="acts"><button class="main" id="lbDl">Save</button><button id="lbLike">More like this</button><button id="lbVid">Make video</button><button id="lbTalk">Make her talk</button><button id="lbCapB">Viral caption</button><button id="lbCar">Carousel</button><button id="lbUp">Upscale 4K</button><button id="lbDel">Delete</button></div></div>
+  <div class="acts"><button class="main" id="lbDl">Save</button><button id="lbPost">Post</button><button id="lbLike">More like this</button><button id="lbVid">Make video</button><button id="lbTalk">Make her talk</button><button id="lbCapB">Viral caption</button><button id="lbCar">Carousel</button><button id="lbUp">Upscale 4K</button><button id="lbDel">Delete</button></div></div>
 </div>
 
 <dialog id="talkDlg">
@@ -874,6 +874,12 @@ let tx0=null;$("lbStage").addEventListener("touchstart",e=>{tx0=e.touches[0].cli
 $("lbStage").addEventListener("touchend",e=>{if(tx0==null)return;const dx=e.changedTouches[0].clientX-tx0;tx0=null;if(Math.abs(dx)>50&&lbList.length>1){lbI=(lbI+(dx<0?1:-1)+lbList.length)%lbList.length;drawLb()}});
 document.addEventListener("keydown",e=>{if($("lb").hidden)return;if(e.key==="Escape")closeLb();if(e.key==="ArrowRight"){lbI=(lbI+1)%lbList.length;drawLb()}if(e.key==="ArrowLeft"){lbI=(lbI-1+lbList.length)%lbList.length;drawLb()}});
 $("lbClose").onclick=closeLb;
+const postText=it=>{const t=ls.get("cap_"+(it.uid||it.id),"");if(!t)return"";const g=k=>(t.match(new RegExp("^\\s*"+k+":\\s*(.+)$","mi"))||[])[1]||"";return[g("CAPTION"),g("HASHTAGS")].filter(Boolean).join("\n\n")};
+$("lbPost").onclick=()=>{const it=lbList[lbI];const note=t=>{$("lbCap").textContent=t};const cap=postText(it);const f=fileCache.get(it.id);
+ if(cap)navigator.clipboard?.writeText(cap).catch(()=>{});
+ if(!f){fileOf(it).then(()=>note("Ready: tap Post again.")).catch(e=>note("Could not prepare the file."));return}
+ if(isPhone()&&navigator.share&&navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f]}).then(()=>{}).catch(e=>{if(e?.name!=="AbortError")note(SAVE_HELP)});note(cap?"Caption and hashtags copied. In the menu pick Instagram or TikTok, then paste the caption. Turn on the AI-generated label when posting.":"In the menu pick Instagram or TikTok. Tip: tap “Viral caption” first and Post will copy it for you. Turn on the AI-generated label when posting.");return}
+ note(isPhone()?SAVE_HELP:"Posting works from the phone: open this photo on your phone and tap Post.")};
 $("lbDl").onclick=async()=>{const it=lbList[lbI],b=$("lbDl");const note=t=>{$("lbCap").textContent=t};const f=fileCache.get(it.id);
  if(f){b.textContent="Save";saveFiles([f],note);return}
  b.textContent="Preparing…";try{await fileOf(it)}catch(e){b.textContent="Save";note("Could not prepare the file: "+(e?.message||e));return}
@@ -916,7 +922,7 @@ SOUND: what kind of trending sound fits (mood and tempo, no song names needed)
 POST AT: the best day and time to post for a ${loc||"Greek"} audience
 TIP: one short tip to get more views (e.g. reply to comments in the first hour)`}});
   let res,lastE;for(const m of VISION_MODELS){try{res=await ask(m);if((res.data?.output||"").trim())break}catch(e){lastE=e;if(/exhausted|balance|insufficient|402|401|403|unauthori/i.test(String(e?.message||"")+JSON.stringify(e?.body||"")))throw e}}
-  if(!res)throw lastE;$("cOut").textContent=res.data.output.trim().replace(/\*\*/g,"");$("cStat").textContent="Tap “Write it” again for another version."}
+  if(!res)throw lastE;$("cOut").textContent=res.data.output.trim().replace(/\*\*/g,"");try{ls.set("cap_"+(it.uid||it.id),$("cOut").textContent)}catch{};$("cStat").textContent="Tap “Write it” again for another version."}
  catch(e){$("cStat").textContent=errText(e)}finally{b.disabled=false}};
 let cdIt=null,cdN=4;const cdDraw=()=>{$("cdN").textContent=cdN;$("cdPrice").textContent=` ≈ $${((cdN-1)*imgPrice()).toFixed(2)} for ${cdN-1} new`};
 $("lbCar").onclick=()=>{cdIt=lbList[lbI];cdDraw();$("carDlg").showModal()};
@@ -927,7 +933,7 @@ $("lbDel").onclick=async()=>{const b=$("lbDel");if(b.textContent==="Delete"){b.t
 
 async function credits(){if(!KEY)return;try{const r=await fetch("https://api.fal.ai/v1/account/billing?expand=credits",{headers:{Authorization:"Key "+KEY}});if(!r.ok)throw 0;const j=await r.json();const v=j?.credits?.current_balance;if(typeof v==="number"){$("credBtn").textContent="💳 $"+v.toFixed(2);$("credBtn").title="fal.ai credit left. Tap to add more.";$("credBtn").style.color=v<2?"#ff6b5b":""}}catch{$("credBtn").textContent="💳";$("credBtn").title="See your credit on fal.ai"}}
 credits();setInterval(credits,120000);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")credits()});
-const APPV="v33";
+const APPV="v34";
 if(location.protocol.startsWith("http")){const chk=async()=>{try{const t=await (await fetch(location.pathname+"?t="+Date.now(),{cache:"no-store"})).text();const m=t.match(/const APPV="(v\d+)"/);if(m&&m[1]!==APPV&&!document.getElementById("upd")){document.body.insertAdjacentHTML("beforeend",`<button id="upd" style="position:fixed;z-index:60;left:50%;transform:translateX(-50%);top:calc(64px + env(safe-area-inset-top));background:var(--acc);color:#1a0d0a;border-radius:999px;font-weight:800;box-shadow:0 6px 20px #000a">New version ready: tap to update</button>`);$("upd").onclick=()=>location.reload()}}catch{}};chk();setInterval(chk,300000);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")chk()})}
 keyUI();drawPacks();cost();locLine();loadRefs().then(drawChars);drawGal();drawLib("outfits");drawLib("backgrounds");drawLib("products");$("prodHow").value=ls.get("prodHow","wearing exactly this product");if(!$("prodHow").value)$("prodHow").selectedIndex=0;$("prodHow").onchange=e=>ls.set("prodHow",e.target.value);$("qHow").value=$("prodHow").value;if(GH&&GHREPO){setSync("☁ Synced");scheduleSync(500)}
 }
