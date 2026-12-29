@@ -149,7 +149,7 @@ a{color:var(--acc2)}
 </head>
 <body>
 <header class="top">
-  <div class="logo">Creator <b>AI</b> <span style="font:800 12px Manrope;color:#fff;background:#e5372b;border-radius:999px;padding:2px 7px;vertical-align:middle">v36</span></div>
+  <div class="logo">Creator <b>AI</b> <span style="font:800 12px Manrope;color:#fff;background:#e5372b;border-radius:999px;padding:2px 7px;vertical-align:middle">v37</span></div>
   <div class="row" style="gap:8px;flex-wrap:nowrap"><a class="pill" id="credBtn" href="https://fal.ai/dashboard/billing" target="_blank" rel="noopener" title="fal.ai credit" style="text-decoration:none">💳</a><button class="pill" id="syncBtn" title="Sync">☁ Sync</button><button class="pill key" id="keyBtn">fal.ai key</button></div>
 </header>
 
@@ -233,7 +233,7 @@ a{color:var(--acc2)}
      <div class="grid2">
        <div><label class="l" for="oSize">Format</label><select id="oSize"><option value="portrait_16_9">Story / Reel / TikTok 9:16</option><option value="portrait_4_3" selected>Instagram post 3:4</option><option value="square_hd">Square 1:1</option><option value="landscape_16_9">Wide 16:9</option></select></div>
        <div><label class="l" for="oEng">Photo engine</label><select id="oEng"><option value="nb3" selected>Ultra real (Nano Banana 3)</option><option value="gpt">GPT Image</option></select></div>
-       <div><label class="l" for="oQual">Photo quality</label><select id="oQual"><option value="low">Saver (cheapest)</option><option value="medium">Good</option><option value="high" selected>High</option></select></div>
+       <div><label class="l" for="oQual">Photo quality</label><select id="oQual"><option value="low">Saver (cheapest)</option><option value="medium">Good</option><option value="high" selected>High 2K</option><option value="ultra">Ultra sharp 4K</option></select></div>
        <div><label class="l" for="oCam">Camera look</label><select id="oCam"></select></div>
        <div><label class="l" for="oVMode">Video mode</label><select id="oVMode"><option value="kstd" selected>Real (Kling 3): best value, $0.08/s</option><option value="k25">Budget real (Kling 2.5 Turbo): $0.04/s</option><option value="kling">Real Pro (Kling 3 Pro): sharpest, $0.11/s</option><option value="saver">Saver: cheapest</option><option value="best">Best match: all her photos</option></select></div>
        <div><label class="l" for="oVDur">Video length</label><select id="oVDur"><option value="5" selected>5 seconds</option><option value="8">8 seconds</option><option value="10">10 seconds</option></select></div>
@@ -403,8 +403,9 @@ async function firstFrame(file){try{const v=document.createElement("video");v.mu
 const VID_CHEAP="minimax/h3-max-turbo/image-to-video";
 const VISION="openrouter/router/vision";
 const VISION_MODELS=["~google/gemini-hydrogen-latest","google/gemini-4-hydrogen","openai/gpt-6.2-sol","qwen/qwen4-35b-a3b"];
-const IMG_PRICE={low:0.015,medium:0.03,high:0.05};
-const NB3="google/nano-banana-3/edit";const NB3_PRICE={low:0.04,medium:0.04,high:0.07};
+const IMG_PRICE={low:0.015,medium:0.03,high:0.05,ultra:0.05};
+const NB3="google/nano-banana-3/edit";const NB3_PRICE={low:0.04,medium:0.04,high:0.07,ultra:0.15};
+const nbRes=r=>{const q=$("oQual").value;if(q==="ultra")return"4K";return r||(q==="high"?"2K":"1K")};
 const imgPrice=()=>($("oEng").value==="nb3"?NB3_PRICE:IMG_PRICE)[$("oQual").value];
 const SIZE2AR={portrait_16_9:"9:16",portrait_4_3:"3:4",square_hd:"1:1",landscape_16_9:"16:9"};
 const VID_PRICE={saver:{"480P":0.025,"768P":0.04,"1080P":0.08},best:{"480P":0.05,"768P":0.08,"1080P":0.16},kling:{"480P":0.112,"768P":0.112,"1080P":0.112},kstd:{"480P":0.084,"768P":0.084,"1080P":0.084},k25:{"480P":0.042,"768P":0.042,"1080P":0.042}};
@@ -413,7 +414,7 @@ const vDur=vm=>{const d=+$("oVDur").value;return vm==="k25"?(d>5?10:5):d};
 const KEEP="Animate this exact photo. Keep exactly the same place, background, outfit, framing and camera position as the start image for the whole video. Do not change the scene, do not move to another location, do not add new people.";
 const SUBTLE="She moves naturally and subtly to fit the photo: a small genuine smile, slight head and shoulder movement, natural blinking, hair moving softly";
 const NEG="scene change, different location, background change, outfit change, morphing, warping, flicker, distorted face, different face, extra fingers, deformed hands, extra limbs, blur, low quality, cartoon, CGI, plastic skin, airbrushed skin, waxy skin, beauty filter, doll face, uncanny eyes, dead stare, over-smoothed, video game look, slow-motion look";
-const REAL="Unedited, unretouched real photo straight from the phone camera roll, no beauty filter, no smoothing, no AI look. Natural skin with visible pores, fine peach fuzz, slight shine on the nose and forehead, a few tiny blemishes and natural under-eye texture. Individual hair strands and flyaways. Realistic hands. Natural, slightly imperfect framing and light (not studio-perfect), realistic shadows, subtle sensor noise, true-to-life colours, everyday background details with real clutter and depth. Anatomically correct body: natural proportions, realistic legs with natural knees, calves and ankles, correct feet and toes, natural hands with five fingers and real knuckles and nails, realistic body weight, natural posture and balance, clothes and hair reacting to gravity. Face exactly like the reference images, with natural expression and real eyes (catchlights, slight asymmetry), not doll-like. Real skin tone variation (slight redness around the nose, cheeks and knuckles, faint visible veins on wrists), visible makeup texture if she wears makeup, natural non-bleached teeth, a real hairline with baby hairs, eyebrows with individual hairs, lips with fine lines. Fabric with real wrinkles, creases, seams and a little lint; shoes with slight wear. Natural phone-lens perspective, focus falling off naturally, nothing perfectly symmetrical, nothing too clean or too perfect. Not CGI, not a render, not a painting, no glossy plastic skin, no oversaturated HDR glow, no cinematic colour grading.";
+const REAL="Unedited, unretouched real photo straight from the phone camera roll, no beauty filter, no smoothing, no AI look. Natural skin with visible pores, fine peach fuzz, slight shine on the nose and forehead, a few tiny blemishes and natural under-eye texture. Individual hair strands and flyaways. Realistic hands. Natural, slightly imperfect framing and light (not studio-perfect), realistic shadows, subtle sensor noise, true-to-life colours, everyday background details with real clutter and depth. Anatomically correct body: natural proportions, realistic legs with natural knees, calves and ankles, correct feet and toes, natural hands with five fingers and real knuckles and nails, realistic body weight, natural posture and balance, clothes and hair reacting to gravity. Face exactly like the reference images, with natural expression and real eyes (catchlights, slight asymmetry), not doll-like. Real skin tone variation (slight redness around the nose, cheeks and knuckles, faint visible veins on wrists), visible makeup texture if she wears makeup, natural non-bleached teeth, a real hairline with baby hairs, eyebrows with individual hairs, lips with fine lines. Fabric with real wrinkles, creases, seams and a little lint; shoes with slight wear. Tack-sharp focus on her eyes and face with high micro-detail: crisp eyelashes, sharp iris texture, every hair strand and fabric fibre (knit, fur, velvet, denim) clearly resolved, crisp jewellery and tattoos; clean, high-resolution modern iPhone image, not soft, not blurry, not smudged. Natural phone-lens perspective, focus falling off naturally, nothing perfectly symmetrical, nothing too clean or too perfect. Not CGI, not a render, not a painting, no glossy plastic skin, no oversaturated HDR glow, no cinematic colour grading.";
 const CAMS={
  iphone:["iPhone 17 Pro Max","shot on an iPhone 17 Pro Max main camera, 24mm, Apple natural HDR processing, crisp detail, slight phone sharpening, subtle sensor noise in shadows, authentic smartphone photo"],
  front:["iPhone front camera","shot on the iPhone 17 Pro Max front selfie camera, slight wide-angle look, arm's-length distance, natural phone HDR, authentic selfie quality"],
@@ -697,6 +698,7 @@ function cost(){const q=imgPrice(),vm=$("oVMode").value,vr=VID_PRICE[vm][$("oVRe
  $("vidCtr").hidden=mode==="recreate"||mode==="carousel"}
 $("oEng").value=ls.get("oEng","nb3");$("oEng").addEventListener("change",e=>ls.set("oEng",e.target.value));
 ["oQual","oVMode","oVRes","oVDur","oEng"].forEach(i=>$(i).onchange=cost);
+$("oQual").value=ls.get("oQual","high");if(!$("oQual").value)$("oQual").value="high";$("oQual").addEventListener("change",e=>ls.set("oQual",e.target.value));
 $("oVMode").value=ls.get("oVMode2","kstd");if(!$("oVMode").value)$("oVMode").value="kstd";$("oVMode").addEventListener("change",e=>ls.set("oVMode2",e.target.value));
 
 // ---------- generation helpers ----------
@@ -729,8 +731,8 @@ const fullPrompt=(head,scene,shotTxt,bgN)=>bgN?`LOCATION IS FIXED (most importan
 let pending=0;function drawPending(){document.querySelectorAll("#latest .wait").forEach(e=>e.remove());const h=Array.from({length:pending},()=>'<div class="gi wait">Creating…</div>').join("");$("latest").insertAdjacentHTML("afterbegin",h)}
 
 async function makePhoto(B,scene,shotArr,label){const prompt=B.raw?B.raw:B.recreate?`${B.head} ${styleNow()} Single photo, one person, no text, no watermark, no collage.`:fullPrompt(B.head,scene,shotArr?.[1],B.bgN);let res;
- if($("oEng").value==="nb3"){try{res=await fal.subscribe(NB3,{input:{prompt,image_urls:B.urls.slice(0,14),aspect_ratio:B.ar||SIZE2AR[$("oSize").value]||"3:4",resolution:B.res||($("oQual").value==="high"?"2K":"1K"),num_images:1,output_format:"jpeg"}})}catch(e){if(/exhausted|balance|insufficient|402|401|403|safety|flagged/i.test(String(e?.message)+JSON.stringify(e?.body||"")))throw e;res=null}}
- if(!res)res=await fal.subscribe(IMG_MODEL,{input:{prompt,image_urls:B.urls,image_size:B.ar?AR2SIZE[B.ar]:$("oSize").value,quality:B.res?"high":$("oQual").value,num_images:1,output_format:"jpeg",enable_safety_checker:true}});
+ if($("oEng").value==="nb3"){try{res=await fal.subscribe(NB3,{input:{prompt,image_urls:B.urls.slice(0,14),aspect_ratio:B.ar||SIZE2AR[$("oSize").value]||"3:4",resolution:nbRes(B.res),num_images:1,output_format:"jpeg"}})}catch(e){if(/exhausted|balance|insufficient|402|401|403|safety|flagged/i.test(String(e?.message)+JSON.stringify(e?.body||"")))throw e;res=null}}
+ if(!res)res=await fal.subscribe(IMG_MODEL,{input:{prompt,image_urls:B.urls,image_size:B.ar?AR2SIZE[B.ar]:$("oSize").value,quality:B.res||$("oQual").value==="ultra"?"high":$("oQual").value,num_images:1,output_format:"jpeg",enable_safety_checker:true}});
  const im=res.data?.images?.[0];if(!im)throw new Error("No image came back");return save("photo",im.url,label,{pack:mode==="content"&&!/^Inspired/.test(label)?label.split(":")[0]:null})}
 
 async function makeVideo(frameData,action,B,label){const vm=$("oVMode").value;let model,input;
@@ -933,7 +935,7 @@ $("lbDel").onclick=async()=>{const b=$("lbDel");if(b.textContent==="Delete"){b.t
 
 async function credits(){if(!KEY)return;try{const r=await fetch("https://api.fal.ai/v1/account/billing?expand=credits",{headers:{Authorization:"Key "+KEY}});if(!r.ok)throw 0;const j=await r.json();const v=j?.credits?.current_balance;if(typeof v==="number"){$("credBtn").textContent="💳 $"+v.toFixed(2);$("credBtn").title="fal.ai credit left. Tap to add more.";$("credBtn").style.color=v<2?"#ff6b5b":""}}catch{$("credBtn").textContent="💳";$("credBtn").title="See your credit on fal.ai"}}
 credits();setInterval(credits,120000);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")credits()});
-const APPV="v36";
+const APPV="v37";
 if(location.protocol.startsWith("http")){const chk=async()=>{try{const t=await (await fetch(location.pathname+"?t="+Date.now(),{cache:"no-store"})).text();const m=t.match(/const APPV="(v\d+)"/);if(m&&m[1]!==APPV&&!document.getElementById("upd")){document.body.insertAdjacentHTML("beforeend",`<button id="upd" style="position:fixed;z-index:60;left:50%;transform:translateX(-50%);top:calc(64px + env(safe-area-inset-top));background:var(--acc);color:#1a0d0a;border-radius:999px;font-weight:800;box-shadow:0 6px 20px #000a">New version ready: tap to update</button>`);$("upd").onclick=()=>location.reload()}}catch{}};chk();setInterval(chk,300000);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")chk()})}
 keyUI();drawPacks();cost();locLine();loadRefs().then(drawChars);drawGal();drawLib("outfits");drawLib("backgrounds");drawLib("products");$("prodHow").value=ls.get("prodHow","wearing exactly this product");if(!$("prodHow").value)$("prodHow").selectedIndex=0;$("prodHow").onchange=e=>ls.set("prodHow",e.target.value);$("qHow").value=$("prodHow").value;if(GH&&GHREPO){setSync("☁ Synced");scheduleSync(500)}
 }
